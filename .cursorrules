@@ -1,0 +1,25 @@
+# RFP Proposal System - Project Rules
+
+This is a TanStack Start (React) full-stack web application with Arabic RTL interface.
+
+## Tech Stack
+- **Framework**: TanStack Start (React)
+- **Routing**: TanStack Router (file-based)
+- **Styling**: Tailwind CSS v4
+- **Font**: IBM Plex Sans Arabic
+- **Language**: TypeScript
+- **Build**: Vite
+
+## Conventions
+- All UI text must be in Arabic
+- Layout direction is RTL (right-to-left)
+- File-based routing under `src/routes/`
+- Use `createFileRoute` for page routes
+- Use `createServerFn` for server functions
+
+<!-- intent-skills:start -->
+# Skill mappings — when working in these areas, load the linked skill file into context.
+skills:
+  - task: "Building server API routes, HTTP handlers, or middleware"
+    load: "node_modules/h3-v2/skills/h3/SKILL.md"
+<!-- intent-skills:end -->
