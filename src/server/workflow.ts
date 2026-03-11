@@ -14,7 +14,7 @@ export const fetchWorkflowConfigs = createServerFn({ method: 'GET' }).handler(
 )
 
 export const saveWorkflowConfig = createServerFn({ method: 'POST' })
-  .validator((data: WorkflowConfig) => data)
+  .inputValidator((data: WorkflowConfig) => data)
   .handler(async ({ data }) => {
     const configs = await getWorkflowConfigs()
     const index = configs.findIndex((c) => c.id === data.id)
@@ -28,7 +28,7 @@ export const saveWorkflowConfig = createServerFn({ method: 'POST' })
   })
 
 export const deleteWorkflowConfig = createServerFn({ method: 'POST' })
-  .validator((data: { id: string }) => data)
+  .inputValidator((data: { id: string }) => data)
   .handler(async ({ data }) => {
     const configs = await getWorkflowConfigs()
     const filtered = configs.filter((c) => c.id !== data.id)
@@ -37,7 +37,7 @@ export const deleteWorkflowConfig = createServerFn({ method: 'POST' })
   })
 
 export const approveWorkflowStep = createServerFn({ method: 'POST' })
-  .validator(
+  .inputValidator(
     (data: { proposalId: string; stepId: string; comments: string; edits?: string }) =>
       data,
   )
@@ -90,7 +90,7 @@ export const approveWorkflowStep = createServerFn({ method: 'POST' })
   })
 
 export const returnWorkflowStep = createServerFn({ method: 'POST' })
-  .validator(
+  .inputValidator(
     (data: {
       proposalId: string
       stepId: string

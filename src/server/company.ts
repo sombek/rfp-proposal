@@ -10,14 +10,14 @@ export const fetchCompany = createServerFn({ method: 'GET' }).handler(
 )
 
 export const updateCompany = createServerFn({ method: 'POST' })
-  .validator((data: CompanyProfile) => data)
+  .inputValidator((data: CompanyProfile) => data)
   .handler(async ({ data }) => {
     await saveCompanyProfile(data)
     return data
   })
 
 export const companyChatAI = createServerFn({ method: 'POST' })
-  .validator((data: { message: string }) => data)
+  .inputValidator((data: { message: string }) => data)
   .handler(async ({ data }) => {
     const company = await getCompanyProfile()
     const context = JSON.stringify(company, null, 2)

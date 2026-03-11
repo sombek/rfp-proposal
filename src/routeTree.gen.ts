@@ -18,6 +18,7 @@ import { Route as ProposalsIndexRouteImport } from './routes/proposals.index'
 import { Route as RfpRfpIdRouteImport } from './routes/rfp.$rfpId'
 import { Route as ProposalProposalIdRouteImport } from './routes/proposal.$proposalId'
 import { Route as ProposalWorkflowProposalIdRouteImport } from './routes/proposal-workflow.$proposalId'
+import { Route as ProposalGanttProposalIdRouteImport } from './routes/proposal-gantt.$proposalId'
 import { Route as ProposalDraftProposalIdRouteImport } from './routes/proposal-draft.$proposalId'
 
 const WorkflowConfigRoute = WorkflowConfigRouteImport.update({
@@ -66,6 +67,11 @@ const ProposalWorkflowProposalIdRoute =
     path: '/proposal-workflow/$proposalId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ProposalGanttProposalIdRoute = ProposalGanttProposalIdRouteImport.update({
+  id: '/proposal-gantt/$proposalId',
+  path: '/proposal-gantt/$proposalId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProposalDraftProposalIdRoute = ProposalDraftProposalIdRouteImport.update({
   id: '/proposal-draft/$proposalId',
   path: '/proposal-draft/$proposalId',
@@ -78,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRoute
   '/workflow-config': typeof WorkflowConfigRoute
   '/proposal-draft/$proposalId': typeof ProposalDraftProposalIdRoute
+  '/proposal-gantt/$proposalId': typeof ProposalGanttProposalIdRoute
   '/proposal-workflow/$proposalId': typeof ProposalWorkflowProposalIdRoute
   '/proposal/$proposalId': typeof ProposalProposalIdRoute
   '/rfp/$rfpId': typeof RfpRfpIdRoute
@@ -90,6 +97,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/workflow-config': typeof WorkflowConfigRoute
   '/proposal-draft/$proposalId': typeof ProposalDraftProposalIdRoute
+  '/proposal-gantt/$proposalId': typeof ProposalGanttProposalIdRoute
   '/proposal-workflow/$proposalId': typeof ProposalWorkflowProposalIdRoute
   '/proposal/$proposalId': typeof ProposalProposalIdRoute
   '/rfp/$rfpId': typeof RfpRfpIdRoute
@@ -103,6 +111,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/workflow-config': typeof WorkflowConfigRoute
   '/proposal-draft/$proposalId': typeof ProposalDraftProposalIdRoute
+  '/proposal-gantt/$proposalId': typeof ProposalGanttProposalIdRoute
   '/proposal-workflow/$proposalId': typeof ProposalWorkflowProposalIdRoute
   '/proposal/$proposalId': typeof ProposalProposalIdRoute
   '/rfp/$rfpId': typeof RfpRfpIdRoute
@@ -117,6 +126,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/workflow-config'
     | '/proposal-draft/$proposalId'
+    | '/proposal-gantt/$proposalId'
     | '/proposal-workflow/$proposalId'
     | '/proposal/$proposalId'
     | '/rfp/$rfpId'
@@ -129,6 +139,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/workflow-config'
     | '/proposal-draft/$proposalId'
+    | '/proposal-gantt/$proposalId'
     | '/proposal-workflow/$proposalId'
     | '/proposal/$proposalId'
     | '/rfp/$rfpId'
@@ -141,6 +152,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/workflow-config'
     | '/proposal-draft/$proposalId'
+    | '/proposal-gantt/$proposalId'
     | '/proposal-workflow/$proposalId'
     | '/proposal/$proposalId'
     | '/rfp/$rfpId'
@@ -154,6 +166,7 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   WorkflowConfigRoute: typeof WorkflowConfigRoute
   ProposalDraftProposalIdRoute: typeof ProposalDraftProposalIdRoute
+  ProposalGanttProposalIdRoute: typeof ProposalGanttProposalIdRoute
   ProposalWorkflowProposalIdRoute: typeof ProposalWorkflowProposalIdRoute
   ProposalProposalIdRoute: typeof ProposalProposalIdRoute
   RfpRfpIdRoute: typeof RfpRfpIdRoute
@@ -226,6 +239,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProposalWorkflowProposalIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/proposal-gantt/$proposalId': {
+      id: '/proposal-gantt/$proposalId'
+      path: '/proposal-gantt/$proposalId'
+      fullPath: '/proposal-gantt/$proposalId'
+      preLoaderRoute: typeof ProposalGanttProposalIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/proposal-draft/$proposalId': {
       id: '/proposal-draft/$proposalId'
       path: '/proposal-draft/$proposalId'
@@ -242,6 +262,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRoute,
   WorkflowConfigRoute: WorkflowConfigRoute,
   ProposalDraftProposalIdRoute: ProposalDraftProposalIdRoute,
+  ProposalGanttProposalIdRoute: ProposalGanttProposalIdRoute,
   ProposalWorkflowProposalIdRoute: ProposalWorkflowProposalIdRoute,
   ProposalProposalIdRoute: ProposalProposalIdRoute,
   RfpRfpIdRoute: RfpRfpIdRoute,

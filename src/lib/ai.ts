@@ -4,7 +4,7 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 })
 
-export async function generateProposalDraft(
+function buildProposalPrompt(
   rfpTitle: string,
   rfpDescription: string,
   rfpRequirements: string[],
@@ -15,8 +15,8 @@ export async function generateProposalDraft(
   companyCapabilities: string[],
   companyCertifications: string[],
   companyProjects: { name: string; client: string; description: string }[],
-): Promise<string> {
-  const prompt = `أنت خبير في كتابة العروض والمقترحات الحكومية باللغة العربية. قم بإنشاء مسودة عرض فني ومالي احترافي بناءً على المعلومات التالية:
+): string {
+  return `أنت خبير في كتابة العروض والمقترحات الحكومية باللغة العربية. قم بإنشاء مسودة عرض فني ومالي احترافي بناءً على المعلومات التالية:
 
 ## معلومات طلب العرض (RFP):
 - العنوان: ${rfpTitle}
@@ -45,6 +45,24 @@ export async function generateProposalDraft(
 9. خطة الدعم والصيانة
 
 اكتب بأسلوب مهني واحترافي باللغة العربية. استخدم تنسيق Markdown.`
+}
+
+export async function generateProposalDraft(
+  rfpTitle: string,
+  rfpDescription: string,
+  rfpRequirements: string[],
+  rfpDeliverables: string[],
+  rfpBudget: string,
+  companyName: string,
+  companyDescription: string,
+  companyCapabilities: string[],
+  companyCertifications: string[],
+  companyProjects: { name: string; client: string; description: string }[],
+): Promise<string> {
+  const prompt = buildProposalPrompt(
+    rfpTitle, rfpDescription, rfpRequirements, rfpDeliverables, rfpBudget,
+    companyName, companyDescription, companyCapabilities, companyCertifications, companyProjects,
+  )
 
   const response = await openai.chat.completions.create({
     model: 'gpt-4o-mini',

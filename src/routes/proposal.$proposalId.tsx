@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { AppLayout } from '~/components/AppLayout'
+import { MarkdownRenderer } from '~/components/MarkdownRenderer'
 import {
   ProposalStatusBadge,
   WorkflowStepStatusBadge,
@@ -80,6 +81,15 @@ function ProposalDashboard() {
                 عرض سير العمل
               </Link>
             )}
+            {proposal.workflowSteps.length > 0 && (
+              <Link
+                to="/proposal-gantt/$proposalId"
+                params={{ proposalId: proposal.id }}
+                className="rounded-lg border border-primary-200 bg-primary-50 px-5 py-2.5 text-sm font-medium text-primary-700 shadow-sm hover:bg-primary-100 transition-colors"
+              >
+                مخطط جانت
+              </Link>
+            )}
           </div>
         </div>
 
@@ -110,6 +120,29 @@ function ProposalDashboard() {
 
         <div className="grid gap-8 lg:grid-cols-3">
           <div className="lg:col-span-2 space-y-6">
+            {/* Proposal Content */}
+            {proposal.content && (
+              <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
+                <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+                  <h2 className="text-lg font-bold text-gray-900">
+                    محتوى المقترح
+                  </h2>
+                  {proposal.status === 'draft' && (
+                    <Link
+                      to="/proposal-draft/$proposalId"
+                      params={{ proposalId: proposal.id }}
+                      className="text-sm font-medium text-primary-600 hover:text-primary-700 transition-colors"
+                    >
+                      تعديل
+                    </Link>
+                  )}
+                </div>
+                <div className="max-h-[500px] overflow-y-auto p-6">
+                  <MarkdownRenderer content={proposal.content} />
+                </div>
+              </div>
+            )}
+
             {/* Workflow Progress */}
             {proposal.workflowSteps.length > 0 && (
               <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
@@ -295,6 +328,15 @@ function ProposalDashboard() {
                 >
                   عرض طلب العرض
                 </Link>
+                {proposal.workflowSteps.length > 0 && (
+                  <Link
+                    to="/proposal-gantt/$proposalId"
+                    params={{ proposalId: proposal.id }}
+                    className="block w-full rounded-lg border border-primary-200 bg-primary-50 px-4 py-2.5 text-center text-sm font-medium text-primary-700 hover:bg-primary-100 transition-colors"
+                  >
+                    مخطط جانت الزمني
+                  </Link>
+                )}
               </div>
             </div>
           </div>

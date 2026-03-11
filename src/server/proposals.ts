@@ -17,7 +17,7 @@ export const fetchProposals = createServerFn({ method: 'GET' }).handler(
 )
 
 export const fetchProposalById = createServerFn({ method: 'GET' })
-  .validator((data: { id: string }) => data)
+  .inputValidator((data: { id: string }) => data)
   .handler(async ({ data }) => {
     const proposal = await getProposalById(data.id)
     if (!proposal) throw new Error('Proposal not found')
@@ -25,7 +25,7 @@ export const fetchProposalById = createServerFn({ method: 'GET' })
   })
 
 export const createProposal = createServerFn({ method: 'POST' })
-  .validator((data: { rfpId: string }) => data)
+  .inputValidator((data: { rfpId: string }) => data)
   .handler(async ({ data }) => {
     const rfp = await getRfpById(data.rfpId)
     if (!rfp) throw new Error('RFP not found')
@@ -66,7 +66,7 @@ export const createProposal = createServerFn({ method: 'POST' })
   })
 
 export const generateDraft = createServerFn({ method: 'POST' })
-  .validator((data: { proposalId: string }) => data)
+  .inputValidator((data: { proposalId: string }) => data)
   .handler(async ({ data }) => {
     const proposal = await getProposalById(data.proposalId)
     if (!proposal) throw new Error('Proposal not found')
@@ -104,8 +104,31 @@ export const generateDraft = createServerFn({ method: 'POST' })
     return proposal
   })
 
+export const saveDraftContent = createServerFn({ method: 'POST' })
+  .inputValidator((data: { proposalId: string; content: string; isAiGenerated?: boolean }) => data)
+  .handler(async ({ data }) => {
+    const proposal = await getProposalById(data.proposalId)
+    if (!proposal) throw new Error('Proposal not found')
+
+    const now = new Date().toISOString()
+    proposal.content = data.content
+    proposal.updatedAt = now
+    proposal.history.push({
+      id: `h-${Date.now()}`,
+      timestamp: now,
+      action: data.isAiGenerated ? 'توليد المسودة بالذكاء الاصطناعي' : 'تعديل المسودة',
+      user: data.isAiGenerated ? 'النظام' : proposal.owner,
+      details: data.isAiGenerated
+        ? 'تم توليد مسودة المقترح باستخدام الذكاء الاصطناعي'
+        : 'تم تعديل محتوى المقترح',
+    })
+
+    await saveProposal(proposal)
+    return proposal
+  })
+
 export const updateProposalContent = createServerFn({ method: 'POST' })
-  .validator((data: { proposalId: string; content: string }) => data)
+  .inputValidator((data: { proposalId: string; content: string }) => data)
   .handler(async ({ data }) => {
     const proposal = await getProposalById(data.proposalId)
     if (!proposal) throw new Error('Proposal not found')
@@ -126,7 +149,7 @@ export const updateProposalContent = createServerFn({ method: 'POST' })
   })
 
 export const submitForReview = createServerFn({ method: 'POST' })
-  .validator((data: { proposalId: string }) => data)
+  .inputValidator((data: { proposalId: string }) => data)
   .handler(async ({ data }) => {
     const proposal = await getProposalById(data.proposalId)
     if (!proposal) throw new Error('Proposal not found')
@@ -147,7 +170,7 @@ export const submitForReview = createServerFn({ method: 'POST' })
   })
 
 export const startWorkflow = createServerFn({ method: 'POST' })
-  .validator((data: { proposalId: string; workflowConfigId: string }) => data)
+  .inputValidator((data: { proposalId: string; workflowConfigId: string }) => data)
   .handler(async ({ data }) => {
     const proposal = await getProposalById(data.proposalId)
     if (!proposal) throw new Error('Proposal not found')

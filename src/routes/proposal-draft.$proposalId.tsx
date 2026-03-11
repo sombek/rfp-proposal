@@ -1,10 +1,11 @@
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { AppLayout } from '~/components/AppLayout'
+import { MarkdownRenderer } from '~/components/MarkdownRenderer'
 import { ProposalStatusBadge } from '~/components/StatusBadge'
 import {
   fetchProposalById,
-  generateDraft,
+  saveDraftContent,
   updateProposalContent,
   submitForReview,
   startWorkflow,
@@ -22,6 +23,8 @@ export const Route = createFileRoute('/proposal-draft/$proposalId')({
   component: ProposalDraftPage,
 })
 
+type ChatMessage = { role: 'user' | 'assistant'; content: string }
+
 function ProposalDraftPage() {
   const { proposal: initialProposal, workflowConfigs } = Route.useLoaderData()
   const router = useRouter()
@@ -31,21 +34,158 @@ function ProposalDraftPage() {
   const [saved, setSaved] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [showWorkflowModal, setShowWorkflowModal] = useState(false)
+  const [viewMode, setViewMode] = useState<'edit' | 'preview'>(
+    initialProposal.content ? 'preview' : 'edit',
+  )
   const [selectedConfig, setSelectedConfig] = useState(
     workflowConfigs[0]?.id || '',
   )
 
+  const [chatOpen, setChatOpen] = useState(false)
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([])
+  const [chatInput, setChatInput] = useState('')
+  const [chatLoading, setChatLoading] = useState(false)
+  const chatEndRef = useRef<HTMLDivElement>(null)
+  const chatInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [chatMessages, chatLoading])
+
+  async function readStream(
+    response: Response,
+    onChunk: (text: string) => void,
+  ): Promise<string> {
+    if (!response.ok || !response.body) throw new Error('Stream failed')
+
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let fullContent = ''
+    let buffer = ''
+
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+
+      buffer += decoder.decode(value, { stream: true })
+      const lines = buffer.split('\n')
+      buffer = lines.pop() || ''
+
+      for (const line of lines) {
+        const trimmed = line.trim()
+        if (!trimmed || !trimmed.startsWith('data: ')) continue
+        const payload = trimmed.slice(6)
+        if (payload === '[DONE]') continue
+
+        try {
+          const parsed = JSON.parse(payload) as { text?: string; error?: string }
+          if (parsed.error) {
+            console.error(parsed.error)
+            continue
+          }
+          if (parsed.text) {
+            fullContent += parsed.text
+            onChunk(fullContent)
+          }
+        } catch {
+          // skip malformed chunks
+        }
+      }
+    }
+
+    return fullContent
+  }
+
   const handleGenerate = async () => {
     setGenerating(true)
+    setContent('')
+    setViewMode('preview')
+
     try {
-      const updated = await generateDraft({
-        data: { proposalId: initialProposal.id },
+      const response = await fetch('/api/stream-draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ proposalId: initialProposal.id }),
       })
-      setContent(updated.content)
+
+      const fullContent = await readStream(response, setContent)
+
+      await saveDraftContent({
+        data: { proposalId: initialProposal.id, content: fullContent, isAiGenerated: true },
+      })
     } catch (err) {
-      console.error(err)
+      console.error('Stream error:', err)
     }
+
     setGenerating(false)
+  }
+
+  const handleChatSend = async () => {
+    const instruction = chatInput.trim()
+    if (!instruction || chatLoading) return
+    if (!content.trim()) {
+      setChatMessages((prev) => [
+        ...prev,
+        { role: 'user', content: instruction },
+        { role: 'assistant', content: 'لا يوجد محتوى للتعديل. يرجى توليد المسودة أولاً باستخدام زر "توليد بالذكاء الاصطناعي".' },
+      ])
+      setChatInput('')
+      return
+    }
+
+    setChatMessages((prev) => [...prev, { role: 'user', content: instruction }])
+    setChatInput('')
+    setChatLoading(true)
+    setViewMode('preview')
+
+    const previousContent = content
+
+    try {
+      const response = await fetch('/api/edit-draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          currentContent: previousContent,
+          instruction,
+          chatHistory: chatMessages.slice(-6),
+        }),
+      })
+
+      let receivedFirstChunk = false
+      const fullContent = await readStream(response, (streamedContent) => {
+        if (!receivedFirstChunk) {
+          receivedFirstChunk = true
+        }
+        setContent(streamedContent)
+      })
+
+      if (!fullContent.trim()) {
+        setContent(previousContent)
+        setChatMessages((prev) => [
+          ...prev,
+          { role: 'assistant', content: 'لم يتم إرجاع محتوى. تم الاحتفاظ بالمسودة الأصلية.' },
+        ])
+      } else {
+        setChatMessages((prev) => [
+          ...prev,
+          { role: 'assistant', content: 'تم تعديل المسودة بنجاح حسب طلبك.' },
+        ])
+
+        await saveDraftContent({
+          data: { proposalId: initialProposal.id, content: fullContent },
+        })
+      }
+    } catch (err) {
+      console.error('Edit stream error:', err)
+      setContent(previousContent)
+      setChatMessages((prev) => [
+        ...prev,
+        { role: 'assistant', content: 'عذراً، حدث خطأ أثناء التعديل. تم الاحتفاظ بالمسودة الأصلية.' },
+      ])
+    }
+
+    setChatLoading(false)
+    chatInputRef.current?.focus()
   }
 
   const handleSave = async () => {
@@ -114,18 +254,57 @@ function ProposalDraftPage() {
           </div>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-4">
-          <div className="lg:col-span-3 space-y-4">
+        <div className="flex gap-6">
+          {/* Main Editor Area */}
+          <div className={`space-y-4 transition-all ${chatOpen ? 'flex-1 min-w-0' : 'w-full'}`}>
             <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
               <div className="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-6 py-3">
-                <h2 className="text-sm font-bold text-gray-700">
-                  محتوى المقترح
-                </h2>
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-1 rounded-lg bg-gray-200 p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('edit')}
+                      className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                        viewMode === 'edit'
+                          ? 'bg-white text-gray-900 shadow-sm'
+                          : 'text-gray-500 hover:text-gray-700'
+                      }`}
+                    >
+                      تحرير
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('preview')}
+                      className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                        viewMode === 'preview'
+                          ? 'bg-white text-gray-900 shadow-sm'
+                          : 'text-gray-500 hover:text-gray-700'
+                      }`}
+                    >
+                      معاينة
+                    </button>
+                  </div>
+                </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
+                    onClick={() => {
+                      setChatOpen(!chatOpen)
+                      if (!chatOpen) setTimeout(() => chatInputRef.current?.focus(), 100)
+                    }}
+                    className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2 ${
+                      chatOpen
+                        ? 'bg-purple-100 text-purple-700 border border-purple-300'
+                        : 'bg-purple-600 text-white hover:bg-purple-700'
+                    }`}
+                  >
+                    <span>💬</span>
+                    {chatOpen ? 'إخفاء المحادثة' : 'تعديل بالمحادثة'}
+                  </button>
+                  <button
+                    type="button"
                     onClick={handleGenerate}
-                    disabled={generating}
+                    disabled={generating || chatLoading}
                     className="rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-700 disabled:opacity-50 transition-colors flex items-center gap-2"
                   >
                     {generating ? (
@@ -136,7 +315,7 @@ function ProposalDraftPage() {
                     ) : (
                       <>
                         <span>🤖</span>
-                        توليد بالذكاء الاصطناعي
+                        توليد جديد
                       </>
                     )}
                   </button>
@@ -150,87 +329,178 @@ function ProposalDraftPage() {
                   </button>
                 </div>
               </div>
-              <textarea
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                placeholder="محتوى المقترح سيظهر هنا... استخدم زر 'توليد بالذكاء الاصطناعي' لإنشاء مسودة تلقائياً أو اكتب يدوياً."
-                className="w-full min-h-[600px] p-6 text-sm leading-relaxed text-gray-800 focus:outline-none resize-none font-mono"
-                dir="rtl"
-              />
+              {viewMode === 'edit' ? (
+                <textarea
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  placeholder="محتوى المقترح سيظهر هنا... استخدم زر 'توليد جديد' لإنشاء مسودة تلقائياً أو اكتب يدوياً."
+                  className="w-full min-h-[600px] p-6 text-sm leading-relaxed text-gray-800 focus:outline-none resize-none font-mono"
+                  dir="rtl"
+                />
+              ) : (
+                <div className="min-h-[600px] p-6 overflow-y-auto max-h-[75vh]">
+                  {content ? (
+                    <MarkdownRenderer content={content} />
+                  ) : (
+                    <p className="text-sm text-gray-400">
+                      لا يوجد محتوى للمعاينة
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Bottom Actions */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm text-gray-500">
+                <span>المالك: {initialProposal.owner}</span>
+                <span>•</span>
+                <Link
+                  to="/rfp/$rfpId"
+                  params={{ rfpId: initialProposal.rfpId }}
+                  className="text-primary-600 hover:text-primary-700"
+                >
+                  {initialProposal.rfpTitle}
+                </Link>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!content.trim()) {
+                    alert('يجب كتابة محتوى المقترح أولاً')
+                    return
+                  }
+                  setShowWorkflowModal(true)
+                }}
+                className="rounded-lg bg-green-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-green-700 transition-colors"
+              >
+                إرسال لسير العمل
+              </button>
             </div>
           </div>
 
-          <div className="space-y-4">
-            <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-              <h3 className="mb-3 font-bold text-gray-900">إجراءات</h3>
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  onClick={handleSave}
-                  disabled={saving}
-                  className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                >
-                  حفظ المسودة
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!content.trim()) {
-                      alert('يجب كتابة محتوى المقترح أولاً')
-                      return
-                    }
-                    setShowWorkflowModal(true)
-                  }}
-                  className="w-full rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-green-700 transition-colors"
-                >
-                  إرسال لسير العمل
-                </button>
+          {/* AI Chat Sidebar */}
+          {chatOpen && (
+            <div className="w-96 shrink-0">
+              <div className="sticky top-6 rounded-xl border border-purple-200 bg-white shadow-sm flex flex-col" style={{ height: 'calc(100vh - 220px)' }}>
+                <div className="border-b border-purple-100 bg-purple-50 px-4 py-3 rounded-t-xl">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="font-bold text-purple-900 flex items-center gap-2">
+                        <span>🤖</span>
+                        مساعد التعديل
+                      </h3>
+                      <p className="text-xs text-purple-600 mt-0.5">
+                        اطلب تعديلات على المسودة وسيقوم الذكاء الاصطناعي بتنفيذها
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setChatOpen(false)}
+                      className="rounded-lg p-1.5 text-purple-400 hover:text-purple-600 hover:bg-purple-100 transition-colors"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                  {chatMessages.length === 0 && (
+                    <div className="flex flex-col items-center justify-center h-full text-center px-4">
+                      <div className="text-4xl mb-3">✨</div>
+                      <p className="text-sm font-medium text-gray-700 mb-2">
+                        كيف يمكنني مساعدتك؟
+                      </p>
+                      <p className="text-xs text-gray-400 leading-relaxed mb-4">
+                        اكتب تعليماتك وسأقوم بتعديل المسودة مباشرة
+                      </p>
+                      <div className="space-y-2 w-full">
+                        {[
+                          'اجعل الملخص التنفيذي أكثر تفصيلاً',
+                          'أضف جدول زمني تفصيلي للمراحل',
+                          'حسّن قسم العرض المالي',
+                        ].map((suggestion) => (
+                          <button
+                            key={suggestion}
+                            type="button"
+                            onClick={() => {
+                              setChatInput(suggestion)
+                              chatInputRef.current?.focus()
+                            }}
+                            className="w-full text-right rounded-lg border border-gray-200 px-3 py-2 text-xs text-gray-600 hover:bg-purple-50 hover:border-purple-200 hover:text-purple-700 transition-colors"
+                          >
+                            {suggestion}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {chatMessages.map((msg, i) => (
+                    <div
+                      key={i}
+                      className={`rounded-lg p-3 text-sm ${
+                        msg.role === 'user'
+                          ? 'bg-purple-50 text-purple-900 mr-6 border border-purple-100'
+                          : 'bg-gray-50 text-gray-800 ml-6 border border-gray-100'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <span className="text-xs font-medium">
+                          {msg.role === 'user' ? '👤 أنت' : '🤖 المساعد'}
+                        </span>
+                      </div>
+                      <p className="whitespace-pre-wrap text-sm leading-relaxed">
+                        {msg.content}
+                      </p>
+                    </div>
+                  ))}
+                  {chatLoading && (
+                    <div className="bg-gray-50 rounded-lg p-3 ml-6 border border-gray-100">
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <span className="text-xs font-medium">🤖 المساعد</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="flex gap-1">
+                          <span className="w-2 h-2 bg-purple-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                          <span className="w-2 h-2 bg-purple-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                          <span className="w-2 h-2 bg-purple-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                        </div>
+                        <span className="text-xs text-gray-500">جاري تعديل المسودة...</span>
+                      </div>
+                    </div>
+                  )}
+                  <div ref={chatEndRef} />
+                </div>
+
+                <div className="border-t border-purple-100 p-3">
+                  <div className="flex gap-2">
+                    <input
+                      ref={chatInputRef}
+                      value={chatInput}
+                      onChange={(e) => setChatInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault()
+                          handleChatSend()
+                        }
+                      }}
+                      placeholder="اكتب تعديلاتك هنا..."
+                      disabled={chatLoading || generating}
+                      className="flex-1 rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-purple-500 focus:outline-none focus:ring-1 focus:ring-purple-500 disabled:opacity-50"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleChatSend}
+                      disabled={chatLoading || generating || !chatInput.trim()}
+                      className="rounded-lg bg-purple-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-purple-700 disabled:opacity-50 transition-colors"
+                    >
+                      إرسال
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
-
-            <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-              <h3 className="mb-3 font-bold text-gray-900">معلومات</h3>
-              <dl className="space-y-3">
-                <div>
-                  <dt className="text-xs text-gray-400">المالك</dt>
-                  <dd className="text-sm text-gray-900">
-                    {initialProposal.owner}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-gray-400">تاريخ الإنشاء</dt>
-                  <dd className="text-sm text-gray-900">
-                    {new Date(initialProposal.createdAt).toLocaleDateString(
-                      'ar-SA',
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-gray-400">طلب العرض</dt>
-                  <dd className="text-sm text-gray-900">
-                    <Link
-                      to="/rfp/$rfpId"
-                      params={{ rfpId: initialProposal.rfpId }}
-                      className="text-primary-600 hover:text-primary-700"
-                    >
-                      {initialProposal.rfpTitle}
-                    </Link>
-                  </dd>
-                </div>
-              </dl>
-            </div>
-
-            <div className="rounded-xl border border-purple-200 bg-purple-50 p-5">
-              <h3 className="mb-2 font-bold text-purple-900">
-                المساعد الذكي
-              </h3>
-              <p className="text-xs text-purple-700 leading-relaxed">
-                اضغط على زر "توليد بالذكاء الاصطناعي" لإنشاء مسودة
-                احترافية بناءً على متطلبات طلب العرض وبيانات شركتك. يمكنك
-                تعديل المسودة بعد التوليد.
-              </p>
-            </div>
-          </div>
+          )}
         </div>
       </div>
 

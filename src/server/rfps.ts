@@ -8,7 +8,7 @@ export const fetchRfps = createServerFn({ method: 'GET' }).handler(
 )
 
 export const fetchRfpById = createServerFn({ method: 'GET' })
-  .validator((data: { id: string }) => data)
+  .inputValidator((data: { id: string }) => data)
   .handler(async ({ data }) => {
     const rfp = await getRfpById(data.id)
     if (!rfp) throw new Error('RFP not found')

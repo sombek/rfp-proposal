@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { AppLayout } from '~/components/AppLayout'
+import { MarkdownRenderer } from '~/components/MarkdownRenderer'
 import {
   ProposalStatusBadge,
   WorkflowStepStatusBadge,
@@ -27,6 +28,7 @@ function ProposalWorkflowPage() {
   const [returnReason, setReturnReason] = useState('')
   const [returnToStep, setReturnToStep] = useState(0)
   const [processing, setProcessing] = useState(false)
+  const [showContent, setShowContent] = useState(true)
 
   const handleApprove = async (stepId: string) => {
     setProcessing(true)
@@ -165,6 +167,29 @@ function ProposalWorkflowPage() {
             <p className="mt-1 text-sm text-green-700">
               تمت الموافقة على جميع خطوات سير العمل بنجاح
             </p>
+          </div>
+        )}
+
+        {/* Proposal Content */}
+        {proposal.content && (
+          <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
+            <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+              <h2 className="text-lg font-bold text-gray-900">
+                محتوى المقترح
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowContent(!showContent)}
+                className="text-sm font-medium text-primary-600 hover:text-primary-700 transition-colors"
+              >
+                {showContent ? 'إخفاء المحتوى' : 'عرض المحتوى'}
+              </button>
+            </div>
+            {showContent && (
+              <div className="p-6">
+                <MarkdownRenderer content={proposal.content} />
+              </div>
+            )}
           </div>
         )}
 
