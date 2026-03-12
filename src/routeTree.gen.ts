@@ -10,11 +10,15 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WorkflowConfigRouteImport } from './routes/workflow-config'
+import { Route as ExecutiveKpisRouteImport } from './routes/executive-kpis'
+import { Route as EscalationsRouteImport } from './routes/escalations'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as CompanyRouteImport } from './routes/company'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as TendersIndexRouteImport } from './routes/tenders.index'
 import { Route as RfpsIndexRouteImport } from './routes/rfps.index'
 import { Route as ProposalsIndexRouteImport } from './routes/proposals.index'
+import { Route as TenderTenderIdRouteImport } from './routes/tender.$tenderId'
 import { Route as RfpRfpIdRouteImport } from './routes/rfp.$rfpId'
 import { Route as ProposalProposalIdRouteImport } from './routes/proposal.$proposalId'
 import { Route as ProposalWorkflowProposalIdRouteImport } from './routes/proposal-workflow.$proposalId'
@@ -24,6 +28,16 @@ import { Route as ProposalDraftProposalIdRouteImport } from './routes/proposal-d
 const WorkflowConfigRoute = WorkflowConfigRouteImport.update({
   id: '/workflow-config',
   path: '/workflow-config',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExecutiveKpisRoute = ExecutiveKpisRouteImport.update({
+  id: '/executive-kpis',
+  path: '/executive-kpis',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EscalationsRoute = EscalationsRouteImport.update({
+  id: '/escalations',
+  path: '/escalations',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -41,6 +55,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TendersIndexRoute = TendersIndexRouteImport.update({
+  id: '/tenders/',
+  path: '/tenders/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RfpsIndexRoute = RfpsIndexRouteImport.update({
   id: '/rfps/',
   path: '/rfps/',
@@ -49,6 +68,11 @@ const RfpsIndexRoute = RfpsIndexRouteImport.update({
 const ProposalsIndexRoute = ProposalsIndexRouteImport.update({
   id: '/proposals/',
   path: '/proposals/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TenderTenderIdRoute = TenderTenderIdRouteImport.update({
+  id: '/tender/$tenderId',
+  path: '/tender/$tenderId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RfpRfpIdRoute = RfpRfpIdRouteImport.update({
@@ -82,41 +106,53 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/company': typeof CompanyRoute
   '/dashboard': typeof DashboardRoute
+  '/escalations': typeof EscalationsRoute
+  '/executive-kpis': typeof ExecutiveKpisRoute
   '/workflow-config': typeof WorkflowConfigRoute
   '/proposal-draft/$proposalId': typeof ProposalDraftProposalIdRoute
   '/proposal-gantt/$proposalId': typeof ProposalGanttProposalIdRoute
   '/proposal-workflow/$proposalId': typeof ProposalWorkflowProposalIdRoute
   '/proposal/$proposalId': typeof ProposalProposalIdRoute
   '/rfp/$rfpId': typeof RfpRfpIdRoute
+  '/tender/$tenderId': typeof TenderTenderIdRoute
   '/proposals/': typeof ProposalsIndexRoute
   '/rfps/': typeof RfpsIndexRoute
+  '/tenders/': typeof TendersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/company': typeof CompanyRoute
   '/dashboard': typeof DashboardRoute
+  '/escalations': typeof EscalationsRoute
+  '/executive-kpis': typeof ExecutiveKpisRoute
   '/workflow-config': typeof WorkflowConfigRoute
   '/proposal-draft/$proposalId': typeof ProposalDraftProposalIdRoute
   '/proposal-gantt/$proposalId': typeof ProposalGanttProposalIdRoute
   '/proposal-workflow/$proposalId': typeof ProposalWorkflowProposalIdRoute
   '/proposal/$proposalId': typeof ProposalProposalIdRoute
   '/rfp/$rfpId': typeof RfpRfpIdRoute
+  '/tender/$tenderId': typeof TenderTenderIdRoute
   '/proposals': typeof ProposalsIndexRoute
   '/rfps': typeof RfpsIndexRoute
+  '/tenders': typeof TendersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/company': typeof CompanyRoute
   '/dashboard': typeof DashboardRoute
+  '/escalations': typeof EscalationsRoute
+  '/executive-kpis': typeof ExecutiveKpisRoute
   '/workflow-config': typeof WorkflowConfigRoute
   '/proposal-draft/$proposalId': typeof ProposalDraftProposalIdRoute
   '/proposal-gantt/$proposalId': typeof ProposalGanttProposalIdRoute
   '/proposal-workflow/$proposalId': typeof ProposalWorkflowProposalIdRoute
   '/proposal/$proposalId': typeof ProposalProposalIdRoute
   '/rfp/$rfpId': typeof RfpRfpIdRoute
+  '/tender/$tenderId': typeof TenderTenderIdRoute
   '/proposals/': typeof ProposalsIndexRoute
   '/rfps/': typeof RfpsIndexRoute
+  '/tenders/': typeof TendersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -124,54 +160,70 @@ export interface FileRouteTypes {
     | '/'
     | '/company'
     | '/dashboard'
+    | '/escalations'
+    | '/executive-kpis'
     | '/workflow-config'
     | '/proposal-draft/$proposalId'
     | '/proposal-gantt/$proposalId'
     | '/proposal-workflow/$proposalId'
     | '/proposal/$proposalId'
     | '/rfp/$rfpId'
+    | '/tender/$tenderId'
     | '/proposals/'
     | '/rfps/'
+    | '/tenders/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/company'
     | '/dashboard'
+    | '/escalations'
+    | '/executive-kpis'
     | '/workflow-config'
     | '/proposal-draft/$proposalId'
     | '/proposal-gantt/$proposalId'
     | '/proposal-workflow/$proposalId'
     | '/proposal/$proposalId'
     | '/rfp/$rfpId'
+    | '/tender/$tenderId'
     | '/proposals'
     | '/rfps'
+    | '/tenders'
   id:
     | '__root__'
     | '/'
     | '/company'
     | '/dashboard'
+    | '/escalations'
+    | '/executive-kpis'
     | '/workflow-config'
     | '/proposal-draft/$proposalId'
     | '/proposal-gantt/$proposalId'
     | '/proposal-workflow/$proposalId'
     | '/proposal/$proposalId'
     | '/rfp/$rfpId'
+    | '/tender/$tenderId'
     | '/proposals/'
     | '/rfps/'
+    | '/tenders/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CompanyRoute: typeof CompanyRoute
   DashboardRoute: typeof DashboardRoute
+  EscalationsRoute: typeof EscalationsRoute
+  ExecutiveKpisRoute: typeof ExecutiveKpisRoute
   WorkflowConfigRoute: typeof WorkflowConfigRoute
   ProposalDraftProposalIdRoute: typeof ProposalDraftProposalIdRoute
   ProposalGanttProposalIdRoute: typeof ProposalGanttProposalIdRoute
   ProposalWorkflowProposalIdRoute: typeof ProposalWorkflowProposalIdRoute
   ProposalProposalIdRoute: typeof ProposalProposalIdRoute
   RfpRfpIdRoute: typeof RfpRfpIdRoute
+  TenderTenderIdRoute: typeof TenderTenderIdRoute
   ProposalsIndexRoute: typeof ProposalsIndexRoute
   RfpsIndexRoute: typeof RfpsIndexRoute
+  TendersIndexRoute: typeof TendersIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -181,6 +233,20 @@ declare module '@tanstack/react-router' {
       path: '/workflow-config'
       fullPath: '/workflow-config'
       preLoaderRoute: typeof WorkflowConfigRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/executive-kpis': {
+      id: '/executive-kpis'
+      path: '/executive-kpis'
+      fullPath: '/executive-kpis'
+      preLoaderRoute: typeof ExecutiveKpisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/escalations': {
+      id: '/escalations'
+      path: '/escalations'
+      fullPath: '/escalations'
+      preLoaderRoute: typeof EscalationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -204,6 +270,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tenders/': {
+      id: '/tenders/'
+      path: '/tenders'
+      fullPath: '/tenders/'
+      preLoaderRoute: typeof TendersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/rfps/': {
       id: '/rfps/'
       path: '/rfps'
@@ -216,6 +289,13 @@ declare module '@tanstack/react-router' {
       path: '/proposals'
       fullPath: '/proposals/'
       preLoaderRoute: typeof ProposalsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tender/$tenderId': {
+      id: '/tender/$tenderId'
+      path: '/tender/$tenderId'
+      fullPath: '/tender/$tenderId'
+      preLoaderRoute: typeof TenderTenderIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rfp/$rfpId': {
@@ -260,14 +340,18 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CompanyRoute: CompanyRoute,
   DashboardRoute: DashboardRoute,
+  EscalationsRoute: EscalationsRoute,
+  ExecutiveKpisRoute: ExecutiveKpisRoute,
   WorkflowConfigRoute: WorkflowConfigRoute,
   ProposalDraftProposalIdRoute: ProposalDraftProposalIdRoute,
   ProposalGanttProposalIdRoute: ProposalGanttProposalIdRoute,
   ProposalWorkflowProposalIdRoute: ProposalWorkflowProposalIdRoute,
   ProposalProposalIdRoute: ProposalProposalIdRoute,
   RfpRfpIdRoute: RfpRfpIdRoute,
+  TenderTenderIdRoute: TenderTenderIdRoute,
   ProposalsIndexRoute: ProposalsIndexRoute,
   RfpsIndexRoute: RfpsIndexRoute,
+  TendersIndexRoute: TendersIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

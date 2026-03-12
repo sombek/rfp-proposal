@@ -8,7 +8,7 @@ import {
   getWorkflowConfigs,
 } from '~/lib/storage'
 import { generateProposalDraft } from '~/lib/ai'
-import type { Proposal, HistoryEntry, WorkflowStep } from '~/lib/types'
+import type { Proposal, HistoryEntry, WorkflowStep, RiskItem } from '~/lib/types'
 
 export const fetchProposals = createServerFn({ method: 'GET' }).handler(
   async () => {
@@ -213,6 +213,19 @@ export const startWorkflow = createServerFn({ method: 'POST' })
       user: proposal.owner,
       details: `تم بدء سير العمل: ${config.name}`,
     })
+
+    await saveProposal(proposal)
+    return proposal
+  })
+
+export const saveRiskSummary = createServerFn({ method: 'POST' })
+  .inputValidator((data: { proposalId: string; riskSummary: RiskItem[] }) => data)
+  .handler(async ({ data }) => {
+    const proposal = await getProposalById(data.proposalId)
+    if (!proposal) throw new Error('Proposal not found')
+
+    proposal.riskSummary = data.riskSummary
+    proposal.updatedAt = new Date().toISOString()
 
     await saveProposal(proposal)
     return proposal

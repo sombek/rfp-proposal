@@ -9,7 +9,9 @@ import {
   updateProposalContent,
   submitForReview,
   startWorkflow,
+  saveRiskSummary,
 } from '~/server/proposals'
+import type { RiskItem } from '~/lib/types'
 import { fetchWorkflowConfigs } from '~/server/workflow'
 
 export const Route = createFileRoute('/proposal-draft/$proposalId')({
@@ -40,6 +42,10 @@ function ProposalDraftPage() {
   const [selectedConfig, setSelectedConfig] = useState(
     workflowConfigs[0]?.id || '',
   )
+
+  const [riskSummary, setRiskSummary] = useState<RiskItem[]>(initialProposal.riskSummary || [])
+  const [analyzingRisks, setAnalyzingRisks] = useState(false)
+  const [riskCollapsed, setRiskCollapsed] = useState(false)
 
   const [chatOpen, setChatOpen] = useState(false)
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([])
@@ -96,9 +102,32 @@ function ProposalDraftPage() {
     return fullContent
   }
 
+  const analyzeRisks = async () => {
+    setAnalyzingRisks(true)
+    setRiskCollapsed(false)
+    try {
+      const res = await fetch('/api/analyze-risks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ proposalId: initialProposal.id }),
+      })
+      const data = await res.json()
+      if (data.risks && Array.isArray(data.risks)) {
+        setRiskSummary(data.risks)
+        await saveRiskSummary({
+          data: { proposalId: initialProposal.id, riskSummary: data.risks },
+        })
+      }
+    } catch (err) {
+      console.error('Risk analysis error:', err)
+    }
+    setAnalyzingRisks(false)
+  }
+
   const handleGenerate = async () => {
     setGenerating(true)
     setContent('')
+    setRiskSummary([])
     setViewMode('preview')
 
     try {
@@ -113,11 +142,13 @@ function ProposalDraftPage() {
       await saveDraftContent({
         data: { proposalId: initialProposal.id, content: fullContent, isAiGenerated: true },
       })
+
+      setGenerating(false)
+      analyzeRisks()
     } catch (err) {
       console.error('Stream error:', err)
+      setGenerating(false)
     }
-
-    setGenerating(false)
   }
 
   const handleChatSend = async () => {
@@ -253,6 +284,77 @@ function ProposalDraftPage() {
             <ProposalStatusBadge status={initialProposal.status} />
           </div>
         </div>
+
+        {/* Risk Summary Card */}
+        {(analyzingRisks || riskSummary.length > 0) && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 shadow-sm overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setRiskCollapsed(!riskCollapsed)}
+              className="flex w-full items-center justify-between px-6 py-4 text-right"
+            >
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-100 text-lg">⚠️</span>
+                <div>
+                  <h3 className="text-sm font-bold text-amber-900">ملخص المخاطر</h3>
+                  <p className="text-xs text-amber-600">
+                    {analyzingRisks
+                      ? 'جاري تحليل المخاطر...'
+                      : `${riskSummary.length} مخاطر تم رصدها`}
+                  </p>
+                </div>
+              </div>
+              <span className={`text-amber-400 transition-transform ${riskCollapsed ? 'rotate-180' : ''}`}>
+                ▲
+              </span>
+            </button>
+            {!riskCollapsed && (
+              <div className="border-t border-amber-200 px-6 py-4">
+                {analyzingRisks ? (
+                  <div className="flex items-center justify-center gap-3 py-6">
+                    <div className="flex gap-1">
+                      <span className="w-2 h-2 bg-amber-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                      <span className="w-2 h-2 bg-amber-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                      <span className="w-2 h-2 bg-amber-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                    </div>
+                    <span className="text-sm text-amber-700">جاري تحليل المقترح واستخراج المخاطر...</span>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {riskSummary.map((risk, i) => (
+                      <div
+                        key={i}
+                        className="rounded-lg border border-amber-100 bg-white p-4"
+                      >
+                        <div className="flex items-start gap-3">
+                          <span
+                            className={`mt-0.5 inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                              risk.severity === 'high'
+                                ? 'bg-red-100 text-red-700'
+                                : risk.severity === 'medium'
+                                  ? 'bg-yellow-100 text-yellow-700'
+                                  : 'bg-green-100 text-green-700'
+                            }`}
+                          >
+                            {risk.severity === 'high' ? 'عالي' : risk.severity === 'medium' ? 'متوسط' : 'منخفض'}
+                          </span>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-bold text-gray-900">{risk.title}</p>
+                            <p className="mt-1 text-sm text-gray-600 leading-relaxed">{risk.description}</p>
+                            <div className="mt-2 flex items-start gap-1.5 rounded-md bg-blue-50 px-3 py-2">
+                              <span className="text-blue-500 shrink-0 mt-0.5 text-xs">💡</span>
+                              <p className="text-xs text-blue-700 leading-relaxed">{risk.mitigation}</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="flex gap-6">
           {/* Main Editor Area */}

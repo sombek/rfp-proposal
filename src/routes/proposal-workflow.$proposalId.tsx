@@ -8,6 +8,7 @@ import {
 } from '~/components/StatusBadge'
 import { fetchProposalById } from '~/server/proposals'
 import { approveWorkflowStep, returnWorkflowStep } from '~/server/workflow'
+import { createEscalation } from '~/server/escalations'
 
 export const Route = createFileRoute('/proposal-workflow/$proposalId')({
   loader: ({ params }) =>
@@ -29,6 +30,13 @@ function ProposalWorkflowPage() {
   const [returnToStep, setReturnToStep] = useState(0)
   const [processing, setProcessing] = useState(false)
   const [showContent, setShowContent] = useState(true)
+  const [showEscalateModal, setShowEscalateModal] = useState(false)
+  const [escalateForm, setEscalateForm] = useState({
+    toDepartment: '',
+    toUser: '',
+    reason: '',
+    priority: 'medium' as 'low' | 'medium' | 'high' | 'critical',
+  })
 
   const handleApprove = async (stepId: string) => {
     setProcessing(true)
@@ -67,6 +75,28 @@ function ProposalWorkflowPage() {
       setActiveAction(null)
       setReturnReason('')
       setReturnToStep(0)
+    } catch (err) {
+      console.error(err)
+    }
+    setProcessing(false)
+  }
+
+  const handleEscalate = async () => {
+    if (!escalateForm.reason.trim()) return
+    setProcessing(true)
+    try {
+      await createEscalation({
+        data: {
+          proposalId: proposal.id,
+          toDepartment: escalateForm.toDepartment,
+          toUser: escalateForm.toUser,
+          reason: escalateForm.reason,
+          priority: escalateForm.priority,
+          relatedStepId: currentStep?.id,
+        },
+      })
+      setShowEscalateModal(false)
+      setEscalateForm({ toDepartment: '', toUser: '', reason: '', priority: 'medium' })
     } catch (err) {
       console.error(err)
     }
@@ -152,6 +182,21 @@ function ProposalWorkflowPage() {
                   className="rounded-lg bg-orange-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-orange-600 transition-colors"
                 >
                   إرجاع
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEscalateForm({
+                      toDepartment: currentStep.department,
+                      toUser: currentStep.assignee,
+                      reason: '',
+                      priority: 'high',
+                    })
+                    setShowEscalateModal(true)
+                  }}
+                  className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-red-700 transition-colors"
+                >
+                  تصعيد
                 </button>
               </div>
             </div>
@@ -376,6 +421,91 @@ function ProposalWorkflowPage() {
                 className="flex-1 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50 transition-colors"
               >
                 {processing ? 'جاري المعالجة...' : 'تأكيد الموافقة'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Escalation Modal */}
+      {showEscalateModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+            <h3 className="text-lg font-bold text-gray-900 mb-4">
+              إنشاء تصعيد
+            </h3>
+            <div className="space-y-4">
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  القسم المصعّد إليه
+                </label>
+                <input
+                  value={escalateForm.toDepartment}
+                  onChange={(e) =>
+                    setEscalateForm({ ...escalateForm, toDepartment: e.target.value })
+                  }
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  الشخص المسؤول
+                </label>
+                <input
+                  value={escalateForm.toUser}
+                  onChange={(e) =>
+                    setEscalateForm({ ...escalateForm, toUser: e.target.value })
+                  }
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  الأولوية
+                </label>
+                <select
+                  value={escalateForm.priority}
+                  onChange={(e) =>
+                    setEscalateForm({ ...escalateForm, priority: e.target.value as any })
+                  }
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                >
+                  <option value="low">منخفضة</option>
+                  <option value="medium">متوسطة</option>
+                  <option value="high">عالية</option>
+                  <option value="critical">حرجة</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  سبب التصعيد *
+                </label>
+                <textarea
+                  value={escalateForm.reason}
+                  onChange={(e) =>
+                    setEscalateForm({ ...escalateForm, reason: e.target.value })
+                  }
+                  rows={3}
+                  placeholder="اذكر سبب التصعيد بالتفصيل..."
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                />
+              </div>
+            </div>
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setShowEscalateModal(false)}
+                className="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                onClick={handleEscalate}
+                disabled={processing || !escalateForm.reason.trim()}
+                className="flex-1 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50 transition-colors"
+              >
+                {processing ? 'جاري الإرسال...' : 'إرسال التصعيد'}
               </button>
             </div>
           </div>

@@ -1,18 +1,197 @@
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { AppLayout } from '~/components/AppLayout'
-import { fetchRfpById } from '~/server/rfps'
+import { fetchRfpById, fetchRfpEstimateAI, fetchRfpsWithEstimates } from '~/server/rfps'
 import { createProposal } from '~/server/proposals'
+import type { RfpTimeEstimate, EstimateDifficulty } from '~/lib/types'
 
 export const Route = createFileRoute('/rfp/$rfpId')({
-  loader: ({ params }) => fetchRfpById({ data: { id: params.rfpId } }),
+  loader: async ({ params }) => {
+    const [rfp, rfpsWithEstimates] = await Promise.all([
+      fetchRfpById({ data: { id: params.rfpId } }),
+      fetchRfpsWithEstimates(),
+    ])
+    const match = rfpsWithEstimates.find((r) => r.id === params.rfpId)
+    return { rfp, timeEstimate: match?.timeEstimate ?? null }
+  },
   component: RfpDetailPage,
 })
 
+const difficultyConfig: Record<
+  EstimateDifficulty,
+  { label: string; color: string; bgColor: string; borderColor: string; textColor: string; icon: string }
+> = {
+  easy: { label: 'سهلة', color: 'text-green-700', bgColor: 'bg-green-50', borderColor: 'border-green-200', textColor: 'text-green-600', icon: '⚡' },
+  medium: { label: 'متوسطة', color: 'text-yellow-700', bgColor: 'bg-yellow-50', borderColor: 'border-yellow-200', textColor: 'text-yellow-600', icon: '⏱️' },
+  hard: { label: 'صعبة', color: 'text-orange-700', bgColor: 'bg-orange-50', borderColor: 'border-orange-200', textColor: 'text-orange-600', icon: '🔧' },
+  complex: { label: 'معقدة', color: 'text-red-700', bgColor: 'bg-red-50', borderColor: 'border-red-200', textColor: 'text-red-600', icon: '🏗️' },
+}
+
+function InfoItem({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-xs font-medium text-gray-400">{label}</dt>
+      <dd className="mt-0.5 text-sm text-gray-900">{value}</dd>
+    </div>
+  )
+}
+
+function DetailedEstimatePanel({
+  estimate,
+  onRequestAI,
+  loadingAI,
+}: {
+  estimate: RfpTimeEstimate
+  onRequestAI: () => void
+  loadingAI: boolean
+}) {
+  const config = difficultyConfig[estimate.difficulty]
+
+  return (
+    <div className={`rounded-xl border-2 ${config.borderColor} ${config.bgColor} shadow-sm overflow-hidden`}>
+      <div className={`px-5 py-3 border-b ${config.borderColor} flex items-center justify-between`}>
+        <div className="flex items-center gap-2">
+          <span className="text-lg">{config.icon}</span>
+          <h3 className={`text-sm font-bold ${config.color}`}>
+            التقدير الزمني لدراسة الكراسة
+          </h3>
+        </div>
+        {estimate.aiEnhanced && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 border border-purple-200 px-2 py-0.5 text-[10px] font-bold text-purple-700">
+            🤖 محسّن بالذكاء الاصطناعي
+          </span>
+        )}
+      </div>
+
+      <div className="p-5">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <div className="flex items-baseline gap-1.5">
+              <span className={`text-4xl font-bold ${config.color}`}>
+                {estimate.totalDays}
+              </span>
+              <span className={`text-sm font-medium ${config.color}`}>يوم عمل</span>
+            </div>
+            <span className={`inline-flex items-center rounded-full border ${config.borderColor} px-2.5 py-0.5 text-xs font-bold ${config.color} mt-1`}>
+              صعوبة {config.label}
+            </span>
+          </div>
+          <div className="text-center">
+            <div className="relative h-14 w-14">
+              <svg className="h-14 w-14 -rotate-90" viewBox="0 0 56 56">
+                <circle cx="28" cy="28" r="24" fill="none" stroke="currentColor" strokeWidth="4" className="text-gray-200" />
+                <circle
+                  cx="28" cy="28" r="24" fill="none" stroke="currentColor" strokeWidth="4"
+                  strokeDasharray={`${(estimate.confidencePercent / 100) * 150.8} 150.8`}
+                  strokeLinecap="round"
+                  className={config.textColor}
+                />
+              </svg>
+              <span className={`absolute inset-0 flex items-center justify-center text-xs font-bold ${config.color}`}>
+                {estimate.confidencePercent}%
+              </span>
+            </div>
+            <p className="text-[10px] text-gray-500 mt-0.5">دقة التقدير</p>
+          </div>
+        </div>
+
+        <div className="mb-4">
+          <h4 className="text-xs font-bold text-gray-700 mb-2">تحليل العوامل</h4>
+          <div className="space-y-1.5">
+            {estimate.factors.map((factor, i) => (
+              <div key={i} className="flex items-start gap-2 rounded-lg bg-white/60 px-3 py-2">
+                <span className={`mt-0.5 shrink-0 text-sm ${
+                  factor.impact === 'positive' ? 'text-green-500' :
+                  factor.impact === 'negative' ? 'text-red-500' : 'text-gray-400'
+                }`}>
+                  {factor.impact === 'positive' ? '✓' : factor.impact === 'negative' ? '✗' : '–'}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-gray-800">{factor.name}</p>
+                  <p className="text-[11px] text-gray-500 leading-relaxed">{factor.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="mb-4">
+          <h4 className="text-xs font-bold text-gray-700 mb-2">توزيع الوقت المقدر</h4>
+          <div className="space-y-2">
+            {estimate.breakdown.map((phase, i) => {
+              const percent = Math.round((phase.days / estimate.totalDays) * 100)
+              return (
+                <div key={i}>
+                  <div className="flex items-center justify-between text-xs mb-0.5">
+                    <span className="font-medium text-gray-700">{phase.phase}</span>
+                    <span className={`font-bold ${config.color}`}>{phase.days} يوم</span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/80">
+                    <div
+                      className={`h-full rounded-full transition-all ${
+                        estimate.difficulty === 'easy' ? 'bg-green-400' :
+                        estimate.difficulty === 'medium' ? 'bg-yellow-400' :
+                        estimate.difficulty === 'hard' ? 'bg-orange-400' : 'bg-red-400'
+                      }`}
+                      style={{ width: `${percent}%` }}
+                    />
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        <p className="text-xs text-gray-600 leading-relaxed mb-3 p-2 rounded-lg bg-white/50">
+          {estimate.summary}
+        </p>
+
+        {!estimate.aiEnhanced && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              onRequestAI()
+            }}
+            disabled={loadingAI}
+            className="w-full rounded-lg border border-purple-300 bg-white px-3 py-2 text-xs font-medium text-purple-700 hover:bg-purple-50 disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5"
+          >
+            {loadingAI ? (
+              <>
+                <span className="animate-spin">⏳</span>
+                جاري التحليل بالذكاء الاصطناعي...
+              </>
+            ) : (
+              <>
+                <span>🤖</span>
+                تحسين التقدير بالذكاء الاصطناعي
+              </>
+            )}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function RfpDetailPage() {
-  const rfp = Route.useLoaderData()
+  const { rfp, timeEstimate: initialEstimate } = Route.useLoaderData()
   const router = useRouter()
   const [creating, setCreating] = useState(false)
+  const [estimate, setEstimate] = useState<RfpTimeEstimate | null>(initialEstimate)
+  const [loadingAI, setLoadingAI] = useState(false)
+
+  const handleAIEstimate = async () => {
+    setLoadingAI(true)
+    try {
+      const result = await fetchRfpEstimateAI({ data: { rfpId: rfp.id } })
+      setEstimate(result)
+    } catch (err) {
+      console.error(err)
+    }
+    setLoadingAI(false)
+  }
 
   const handleCreateProposal = async () => {
     setCreating(true)
@@ -135,6 +314,8 @@ function RfpDetailPage() {
           </div>
 
           <div className="space-y-6">
+            {estimate && <DetailedEstimatePanel estimate={estimate} onRequestAI={handleAIEstimate} loadingAI={loadingAI} />}
+
             <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
               <h2 className="mb-4 text-lg font-bold text-gray-900">
                 معلومات عامة
@@ -175,14 +356,5 @@ function RfpDetailPage() {
         </div>
       </div>
     </AppLayout>
-  )
-}
-
-function InfoItem({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs font-medium text-gray-400">{label}</dt>
-      <dd className="mt-0.5 text-sm text-gray-900">{value}</dd>
-    </div>
   )
 }

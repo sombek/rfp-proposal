@@ -298,6 +298,43 @@ function ProposalDashboard() {
               </dl>
             </div>
 
+            {proposal.riskSummary && proposal.riskSummary.length > 0 && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 shadow-sm">
+                <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-amber-900">
+                  <span>⚠️</span>
+                  ملخص المخاطر
+                  <span className="mr-auto rounded-full bg-amber-200 px-2 py-0.5 text-xs font-medium text-amber-800">
+                    {proposal.riskSummary.length}
+                  </span>
+                </h2>
+                <div className="space-y-2.5">
+                  {proposal.riskSummary.map((risk, i) => (
+                    <div key={i} className="rounded-lg bg-white border border-amber-100 p-3">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span
+                          className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            risk.severity === 'high'
+                              ? 'bg-red-100 text-red-700'
+                              : risk.severity === 'medium'
+                                ? 'bg-yellow-100 text-yellow-700'
+                                : 'bg-green-100 text-green-700'
+                          }`}
+                        >
+                          {risk.severity === 'high' ? 'عالي' : risk.severity === 'medium' ? 'متوسط' : 'منخفض'}
+                        </span>
+                        <p className="text-xs font-bold text-gray-900">{risk.title}</p>
+                      </div>
+                      <p className="text-xs text-gray-500 leading-relaxed">{risk.description}</p>
+                      <div className="mt-1.5 flex items-start gap-1 rounded bg-blue-50 px-2 py-1.5">
+                        <span className="text-[10px] text-blue-500 shrink-0 mt-0.5">💡</span>
+                        <p className="text-[11px] text-blue-700 leading-relaxed">{risk.mitigation}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
               <h2 className="mb-4 text-lg font-bold text-gray-900">
                 إجراءات سريعة
