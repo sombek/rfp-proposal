@@ -313,6 +313,166 @@ ${currentContent}`,
           }
         }
       })
+
+      server.middlewares.use('/api/analyze-bids', async (req, res) => {
+        if (req.method !== 'POST') {
+          res.statusCode = 405
+          res.end('Method not allowed')
+          return
+        }
+
+        let body = ''
+        for await (const chunk of req) body += chunk
+
+        try {
+          const { rfx, bids, vendors, criteria: evalCriteria, scores } = JSON.parse(body)
+
+          const apiKey = process.env.OPENAI_API_KEY
+          if (!apiKey) {
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ error: 'NO_API_KEY' }))
+            return
+          }
+
+          const vendorContext = (vendors as any[]).map((v: any) => {
+            let ctx = `- ${v.name}: التصنيف: ${v.classification}، المنطقة: ${v.region}، التقييم: ${v.rating}/5، عدد العقود: ${v.contractsCount}، إجمالي قيمة العقود: ${v.totalContractsValue} ريال`
+            if (v.reputationNotes) ctx += `\n  ملاحظات السمعة: ${v.reputationNotes}`
+            if (v.performanceHistory?.length) {
+              ctx += '\n  سجل الأداء:'
+              for (const p of v.performanceHistory) {
+                ctx += `\n    • ${p.projectName} (${p.year}): ${p.deliveryOnTime ? 'تسليم في الوقت' : 'تأخر في التسليم'}، جودة: ${p.qualityRating}/5 — ${p.notes}`
+              }
+            }
+            return ctx
+          }).join('\n')
+
+          const bidsContext = (bids as any[]).map((b: any) => {
+            const docs = b.documents
+            const missing: string[] = []
+            if (!docs.technical) missing.push('العرض الفني')
+            if (!docs.financial) missing.push('العرض المالي')
+            if (!docs.qualification) missing.push('وثائق التأهيل')
+            if (!docs.guarantee) missing.push('خطاب الضمان')
+            const bidScores = scores?.[b.vendorId] || {}
+            const scoreText = Object.entries(bidScores).map(([k, v]) => `${k}: ${v}`).join('، ')
+            return `- ${b.vendorName} (${b.vendorId}): السعر: ${b.totalPrice} ريال، تاريخ التقديم: ${b.submissionDate}${missing.length ? '، وثائق ناقصة: ' + missing.join('، ') : '، جميع الوثائق مكتملة'}${scoreText ? '، الدرجات: ' + scoreText : ''}`
+          }).join('\n')
+
+          const criteriaText = (evalCriteria as any[]).map((c: any) => `${c.label} (${c.weight}%)`).join('، ')
+
+          const prompt = `أنت خبير تقييم عروض مشتريات في المملكة العربية السعودية. لديك معرفة عميقة بنظام المنافسات والمشتريات الحكومية. قم بتحليل العروض التالية بشكل شامل ومحايد وأعد تقريرك بصيغة JSON.
+
+## بيانات المنافسة:
+- العنوان: ${rfx.title}
+- الرقم المرجعي: ${rfx.referenceNumber}
+- النوع: ${rfx.type}
+- القيمة التقديرية: ${rfx.estimatedValue} ريال سعودي
+- الوصف: ${rfx.description}
+
+## معايير التقييم:
+${criteriaText}
+
+## العروض المقدمة:
+${bidsContext}
+
+## بيانات الموردين وسجلهم:
+${vendorContext}
+
+## المطلوب:
+حلل كل العروض بعمق وحيادية وأعد تقريراً شاملاً بصيغة JSON التالية بالضبط:
+
+{
+  "executiveSummary": "ملخص تنفيذي شامل من 3-4 فقرات يغطي المشهد التنافسي وجودة العروض وأبرز الملاحظات",
+  "vendorAnalyses": [
+    {
+      "vendorId": "v-X",
+      "vendorName": "اسم المورد",
+      "technicalSummary": "ملخص العرض الفني — الحل المقترح والمنهجية والفريق",
+      "financialSummary": "ملخص العرض المالي — هيكل التسعير ومحركات القيمة",
+      "strengths": ["نقطة قوة 1", "نقطة قوة 2"],
+      "weaknesses": ["نقطة ضعف 1", "نقطة ضعف 2"],
+      "riskFlags": ["تنبيه مخاطر 1", "تنبيه 2"],
+      "thingsToWatch": ["نقطة يجب التحقق منها 1", "نقطة 2"]
+    }
+  ],
+  "comparison": {
+    "dimensions": [
+      { "dimension": "البعد", "winner": "اسم المورد الفائز", "reasoning": "السبب" }
+    ],
+    "overallRanking": [
+      { "rank": 1, "vendorName": "اسم المورد", "justification": "تبرير الترتيب" }
+    ]
+  },
+  "vendorReputation": [
+    {
+      "vendorName": "اسم المورد",
+      "reputationScore": "ممتاز/جيد/مقبول/ضعيف",
+      "trackRecord": "ملخص سجل الأداء والسمعة",
+      "concerns": ["أي مخاوف إن وجدت"]
+    }
+  ],
+  "riskAlerts": [
+    {
+      "severity": "high/medium/low",
+      "title": "عنوان التنبيه",
+      "description": "وصف مفصل",
+      "affectedVendor": "اسم المورد أو 'عام'",
+      "recommendation": "التوصية"
+    }
+  ],
+  "negotiationInsights": [
+    {
+      "vendorName": "اسم المورد",
+      "leveragePoints": ["نقطة تفاوض 1"],
+      "priceNegotiationPotential": "مرتفع/متوسط/منخفض",
+      "nonPriceConcessions": ["تنازلات غير سعرية يمكن طلبها"]
+    }
+  ],
+  "awardRecommendation": {
+    "recommendedVendor": "اسم المورد الموصى به",
+    "reasoning": "تبرير مفصل للتوصية",
+    "alternativeScenarios": [
+      { "scenario": "في حال إعطاء أولوية للسعر", "recommendation": "اسم المورد", "reasoning": "السبب" }
+    ],
+    "nextSteps": ["الخطوة التالية 1", "الخطوة 2"]
+  }
+}
+
+تعليمات مهمة:
+- كن محايداً تماماً في التحليل
+- أشر إلى أي مخالفات لنظام المنافسات والمشتريات السعودي
+- انتبه للأسعار المنخفضة بشكل غير طبيعي (أقل من 70% من المتوسط)
+- انتبه لاكتمال الوثائق والضمانات
+- قدم نصائح عملية قابلة للتنفيذ
+- اكتب كل المحتوى باللغة العربية
+- أعد JSON فقط بدون أي نص إضافي أو تنسيق markdown`
+
+          const { default: OpenAI } = await import('openai')
+          const openai = new OpenAI({ apiKey })
+
+          const response = await openai.chat.completions.create({
+            model: 'gpt-4o-mini',
+            messages: [{ role: 'user', content: prompt }],
+            max_tokens: 6000,
+            temperature: 0.4,
+          })
+
+          const content = response.choices[0]?.message?.content || '{}'
+          let analysis
+          try {
+            analysis = JSON.parse(content.replace(/```json?\n?/g, '').replace(/```/g, '').trim())
+          } catch {
+            analysis = { error: 'PARSE_ERROR', raw: content }
+          }
+
+          res.setHeader('Content-Type', 'application/json')
+          res.end(JSON.stringify({ analysis }))
+        } catch (err: any) {
+          console.error('Bid analysis error:', err)
+          res.statusCode = 500
+          res.end(JSON.stringify({ error: err.message }))
+        }
+      })
     },
   }
 }

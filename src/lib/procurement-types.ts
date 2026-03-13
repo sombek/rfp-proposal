@@ -124,6 +124,14 @@ export type VendorRegion =
   | 'المدينة المنورة'
   | 'الخبر'
 
+export interface VendorPerformanceRecord {
+  projectName: string
+  year: number
+  deliveryOnTime: boolean
+  qualityRating: number
+  notes: string
+}
+
 export interface ProcurementVendor {
   id: string
   name: string
@@ -138,6 +146,8 @@ export interface ProcurementVendor {
   phone: string
   email: string
   crNumber: string
+  performanceHistory?: VendorPerformanceRecord[]
+  reputationNotes?: string
 }
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected'

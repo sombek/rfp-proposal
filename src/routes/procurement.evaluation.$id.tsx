@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { AppLayout } from '~/components/AppLayout'
-import { procurementRFxList } from '~/lib/procurement-data'
+import { procurementRFxList, procurementVendors } from '~/lib/procurement-data'
 import type { RFxType } from '~/lib/procurement-types'
 
 export const Route = createFileRoute('/procurement/evaluation/$id')({
@@ -9,7 +9,7 @@ export const Route = createFileRoute('/procurement/evaluation/$id')({
 })
 
 type EvalStatus = 'not_started' | 'technical' | 'financial' | 'completed'
-type TabKey = 'bids' | 'technical' | 'financial' | 'results'
+type TabKey = 'bids' | 'technical' | 'financial' | 'results' | 'ai'
 
 interface MockBid {
   vendorId: string
@@ -66,6 +66,7 @@ const tabs: { key: TabKey; label: string; icon: string }[] = [
   { key: 'technical', label: 'التقييم الفني', icon: '⚙️' },
   { key: 'financial', label: 'التقييم المالي', icon: '💰' },
   { key: 'results', label: 'النتائج والترسية', icon: '🏆' },
+  { key: 'ai', label: 'تحليل ذكي', icon: '🤖' },
 ]
 
 function formatCurrency(v: number) {
@@ -585,6 +586,681 @@ function ResultsTab({ scores }: { scores: Record<string, Record<string, number>>
   )
 }
 
+// ─── AI Analysis Types & Fallback ───
+
+interface AIAnalysis {
+  executiveSummary: string
+  vendorAnalyses: {
+    vendorId: string
+    vendorName: string
+    technicalSummary: string
+    financialSummary: string
+    strengths: string[]
+    weaknesses: string[]
+    riskFlags: string[]
+    thingsToWatch: string[]
+  }[]
+  comparison: {
+    dimensions: { dimension: string; winner: string; reasoning: string }[]
+    overallRanking: { rank: number; vendorName: string; justification: string }[]
+  }
+  vendorReputation: {
+    vendorName: string
+    reputationScore: string
+    trackRecord: string
+    concerns: string[]
+  }[]
+  riskAlerts: {
+    severity: 'high' | 'medium' | 'low'
+    title: string
+    description: string
+    affectedVendor: string
+    recommendation: string
+  }[]
+  negotiationInsights: {
+    vendorName: string
+    leveragePoints: string[]
+    priceNegotiationPotential: string
+    nonPriceConcessions: string[]
+  }[]
+  awardRecommendation: {
+    recommendedVendor: string
+    reasoning: string
+    alternativeScenarios: { scenario: string; recommendation: string; reasoning: string }[]
+    nextSteps: string[]
+  }
+}
+
+const fallbackAnalysis: AIAnalysis = {
+  executiveSummary: 'تم استلام 4 عروض من موردين متنوعين. يتراوح نطاق الأسعار بين 680,000 و 850,000 ريال سعودي، مما يشير إلى سوق تنافسي مع فروقات سعرية معقولة تبلغ حوالي 25%. جميع الموردين قدموا عروضاً فنية ومالية، لكن هناك نقص في الوثائق لدى اثنين من الموردين مما قد يؤثر على تأهيلهم.\n\nمن حيث الجودة الفنية، تتفاوت العروض بشكل ملحوظ. شركة الرياض للتقنية ومجموعة الشرق للتجارة قدمتا وثائق مكتملة، بينما مؤسسة الخليج للحلول تفتقر لخطاب الضمان وشركة نجد للاستشارات تفتقر لوثائق التأهيل.\n\nيُنصح بمراجعة النواقص مع الموردين المعنيين قبل اتخاذ القرار النهائي، والتركيز على التوازن بين السعر والجودة الفنية وسمعة المورد.',
+  vendorAnalyses: [
+    {
+      vendorId: 'v-1', vendorName: 'شركة الرياض للتقنية',
+      technicalSummary: 'قدمت عرضاً فنياً شاملاً يغطي جميع المتطلبات. المنهجية المقترحة واضحة ومبنية على خبرة سابقة في مشاريع مشابهة بالقطاع الحكومي. فريق العمل المقترح يضم كوادر معتمدة من الشركات العالمية.',
+      financialSummary: 'السعر الإجمالي 720,000 ريال — أعلى من المتوسط بنسبة 5.6% لكنه يعكس جودة الحل المقترح. هيكل التسعير واضح ومفصّل مع فصل واضح بين التكاليف المباشرة وغير المباشرة.',
+      strengths: ['خبرة واسعة في مشاريع مماثلة بالقطاع الحكومي', 'فريق فني معتمد من الشركات العالمية', 'التزام بنسبة محتوى محلي عالية (72%)', 'جميع الوثائق مكتملة بما فيها خطاب الضمان', 'سجل أداء موثوق في المنصة'],
+      weaknesses: ['السعر أعلى من المتوسط بنسبة 5.6%', 'الجدول الزمني المقترح طويل نسبياً مقارنة بالمنافسين'],
+      riskFlags: ['الجدول الزمني قد لا يتوافق مع الاحتياج الفعلي إذا كان هناك استعجال'],
+      thingsToWatch: ['التحقق من توفر الفريق المقترح فعلياً وعدم ارتباطه بمشاريع أخرى', 'مراجعة بنود الجدول الزمني والتأكد من إمكانية تسريعه عند الحاجة'],
+    },
+    {
+      vendorId: 'v-2', vendorName: 'مؤسسة الخليج للحلول',
+      technicalSummary: 'عرض فني مختصر لكنه يغطي المتطلبات الأساسية. الحل المقترح يعتمد على تقنيات حديثة مع وعد بسرعة التنفيذ. حجم الفريق أصغر من المتوقع لمشروع بهذا الحجم.',
+      financialSummary: 'أقل سعر مقدم في المنافسة: 680,000 ريال. السعر أقل من المتوسط بنسبة 0.3% وأقل من التقدير الأولي. هيكل التسعير بسيط لكنه لا يوضح تفاصيل التكاليف الفرعية.',
+      strengths: ['أقل سعر مقدم في المنافسة', 'سرعة التنفيذ والالتزام بالمواعيد بناءً على السجل السابق', 'دعم فني على مدار الساعة', 'أسعار تنافسية تعكس كفاءة تشغيلية'],
+      weaknesses: ['خطاب ضمان مفقود — مخالفة جوهرية', 'فريق عمل صغير نسبياً (5 أشخاص فقط)', 'عدد المشاريع المرجعية محدود', 'شركة ناشئة بخبرة محدودة في المشاريع الكبيرة'],
+      riskFlags: ['غياب خطاب الضمان الابتدائي قد يستوجب الاستبعاد حسب المادة 47 من اللائحة التنفيذية', 'قدرة الفريق على إدارة مشروع بهذا الحجم غير مؤكدة'],
+      thingsToWatch: ['مطالبة المورد بتقديم خطاب الضمان خلال مهلة محددة', 'التحقق من القدرة على تكبير الفريق عند الحاجة', 'طلب مراجع عملاء إضافية'],
+    },
+    {
+      vendorId: 'v-3', vendorName: 'شركة نجد للاستشارات',
+      technicalSummary: 'عرض فني متميز من الناحية التقنية مع حلول مبتكرة وشهادات اعتماد دولية متعددة. خطة تدريب شاملة ومفصلة. المنهجية تعتمد على أفضل الممارسات العالمية.',
+      financialSummary: 'أعلى سعر في العروض: 850,000 ريال — أعلى من المتوسط بنسبة 24.7%. السعر يعكس الجودة العالية لكنه قد يتجاوز الميزانية المرصودة. هيكل التسعير مفصل جداً.',
+      strengths: ['جودة عالية في الحلول التقنية المقترحة', 'شهادات اعتماد دولية متعددة (ISO 27001, CMMI)', 'خطة تدريب شاملة تغطي جميع المستويات', 'منهجية واضحة مبنية على معايير عالمية'],
+      weaknesses: ['أعلى سعر في العروض — فرق 25% عن الأقل', 'وثائق التأهيل غير مكتملة', 'فريق العمل صغير نسبياً رغم خبرته العالية', 'سجل أداء يظهر تأخيرات في بعض المشاريع السابقة'],
+      riskFlags: ['غياب وثائق التأهيل قد يؤثر على القبول الشكلي للعرض', 'السعر المرتفع قد يتجاوز الميزانية المعتمدة', 'تاريخ تأخر في مشروع سابق (شركة المياه)'],
+      thingsToWatch: ['طلب وثائق التأهيل المفقودة خلال مهلة محددة', 'التفاوض على السعر — هناك هامش للتخفيض', 'التأكد من عدم تكرار مشاكل التأخير السابقة'],
+    },
+    {
+      vendorId: 'v-4', vendorName: 'مجموعة الشرق للتجارة',
+      technicalSummary: 'عرض فني متوازن يغطي المتطلبات الرئيسية بشكل جيد. الحل المقترح عملي وقابل للتنفيذ. خبرة في مشاريع مشابهة في المنطقة مع فريق عمل متمرس.',
+      financialSummary: 'سعر متوسط: 790,000 ريال — يمثل توازناً بين الجودة والتكلفة. هيكل التسعير واضح ومعقول. يتضمن بنود صيانة ودعم لمدة سنة.',
+      strengths: ['توازن جيد بين السعر والجودة', 'جميع الوثائق مكتملة بدون استثناء', 'خبرة في مشاريع مشابهة في المنطقة', 'عرض يتضمن صيانة ودعم لسنة كاملة'],
+      weaknesses: ['المحتوى المحلي أقل من المستهدف (55% مقابل 70% المطلوب)', 'الدعم الفني محدود بساعات العمل الرسمية فقط', 'سجل أداء متفاوت — ممتاز في بعض المشاريع ودون المستوى في أخرى'],
+      riskFlags: ['نسبة المحتوى المحلي قد لا تحقق الحد الأدنى المطلوب', 'الدعم الفني محدود بساعات العمل — لا يوجد دعم طوارئ'],
+      thingsToWatch: ['التفاوض على رفع نسبة المحتوى المحلي', 'طلب خطة دعم فني خارج ساعات العمل', 'مراجعة المشاريع التي كان أداؤها دون المستوى وفهم الأسباب'],
+    },
+  ],
+  comparison: {
+    dimensions: [
+      { dimension: 'السعر', winner: 'مؤسسة الخليج للحلول', reasoning: 'أقل سعر (680,000 ريال) — أقل من المنافسين بنسبة 5.6%-25%' },
+      { dimension: 'الجودة التقنية', winner: 'شركة نجد للاستشارات', reasoning: 'أعلى جودة فنية مع شهادات دولية ومنهجية عالمية' },
+      { dimension: 'اكتمال الوثائق', winner: 'شركة الرياض للتقنية', reasoning: 'جميع الوثائق مكتملة مع مجموعة الشرق' },
+      { dimension: 'الخبرة السابقة', winner: 'شركة الرياض للتقنية', reasoning: '8 عقود سابقة بقيمة إجمالية 3.2 مليون ريال وسجل أداء موثوق' },
+      { dimension: 'المحتوى المحلي', winner: 'شركة الرياض للتقنية', reasoning: 'أعلى نسبة محتوى محلي (72%) وأكبر عدد كوادر سعودية' },
+      { dimension: 'الدعم والصيانة', winner: 'مؤسسة الخليج للحلول', reasoning: 'دعم 24/7 مقابل دعم محدود بساعات العمل لدى المنافسين' },
+    ],
+    overallRanking: [
+      { rank: 1, vendorName: 'شركة الرياض للتقنية', justification: 'أفضل توازن شامل — وثائق مكتملة وخبرة واسعة ومحتوى محلي مرتفع مع سعر معقول' },
+      { rank: 2, vendorName: 'مجموعة الشرق للتجارة', justification: 'عرض متوازن مع وثائق مكتملة لكن المحتوى المحلي دون المطلوب' },
+      { rank: 3, vendorName: 'مؤسسة الخليج للحلول', justification: 'سعر ممتاز لكن غياب خطاب الضمان مشكلة جوهرية' },
+      { rank: 4, vendorName: 'شركة نجد للاستشارات', justification: 'جودة فنية عالية لكن السعر المرتفع ونقص الوثائق يضعفان الموقف' },
+    ],
+  },
+  vendorReputation: [
+    { vendorName: 'شركة الرياض للتقنية', reputationScore: 'ممتاز', trackRecord: 'مورد موثوق مع 8 عقود ناجحة. تأخير واحد فقط خلال أزمة سلاسل التوريد العالمية. تقييم 4.5/5 في المنصة.', concerns: [] },
+    { vendorName: 'مؤسسة الخليج للحلول', reputationScore: 'جيد', trackRecord: 'شركة ناشئة بـ 5 عقود. أداء جيد في المشاريع الصغيرة لكن لم تُختبر في مشاريع كبيرة. تقييم 4.2/5.', concerns: ['فريق صغير قد لا يتناسب مع حجم المشروع', 'دعم فني محدود بعد التسليم في مشروع سابق'] },
+    { vendorName: 'شركة نجد للاستشارات', reputationScore: 'مقبول', trackRecord: 'أداء متفاوت — مشاريع ممتازة وأخرى دون المستوى. تأخر شهرين في مشروع شركة المياه. تقييم 4.3/5 لكنه لا يعكس التفاوت.', concerns: ['تأخير شهرين في مشروع سابق', 'جودة متفاوتة تحتاج متابعة مستمرة'] },
+    { vendorName: 'مجموعة الشرق للتجارة', reputationScore: 'جيد', trackRecord: '4 عقود بقيمة إجمالية 2.1 مليون ريال. أداء جيد في أغلب المشاريع مع بعض الملاحظات. تقييم 4.3/5.', concerns: ['أداء متفاوت في بعض المشاريع', 'المحتوى المحلي أقل من المستهدف'] },
+  ],
+  riskAlerts: [
+    { severity: 'high', title: 'غياب خطاب الضمان — مؤسسة الخليج', description: 'مؤسسة الخليج للحلول لم تقدم خطاب ضمان ابتدائي. حسب المادة 47 من اللائحة التنفيذية لنظام المنافسات، يُعد خطاب الضمان شرطاً أساسياً وقد يستوجب الاستبعاد.', affectedVendor: 'مؤسسة الخليج للحلول', recommendation: 'منح مهلة 5 أيام عمل لتقديم الخطاب، وفي حال عدم التقديم يتم الاستبعاد' },
+    { severity: 'high', title: 'نقص وثائق التأهيل — شركة نجد', description: 'شركة نجد للاستشارات لم تقدم وثائق التأهيل المطلوبة. هذا النقص يمنع التحقق من أهليتها الرسمية للمنافسة.', affectedVendor: 'شركة نجد للاستشارات', recommendation: 'طلب الوثائق خلال 3 أيام عمل أو النظر في الاستبعاد من التقييم النهائي' },
+    { severity: 'medium', title: 'سعر مرتفع يتجاوز التقدير', description: 'عرض شركة نجد (850,000 ريال) يتجاوز القيمة التقديرية بنسبة كبيرة. يجب التأكد من توفر الميزانية الكافية.', affectedVendor: 'شركة نجد للاستشارات', recommendation: 'التفاوض على تخفيض السعر أو التأكد من الاعتماد المالي الكافي' },
+    { severity: 'medium', title: 'المحتوى المحلي دون المستهدف', description: 'مجموعة الشرق للتجارة تقدم نسبة محتوى محلي 55% مقابل المستهدف 70%. هذا قد يؤثر على الدرجة في معيار المحتوى المحلي.', affectedVendor: 'مجموعة الشرق للتجارة', recommendation: 'طلب خطة لزيادة المحتوى المحلي كشرط تعاقدي' },
+    { severity: 'low', title: 'الدعم الفني المحدود', description: 'مجموعة الشرق وشركة الرياض يقدمان دعماً فنياً محدوداً بساعات العمل فقط. هذا قد يمثل مشكلة للأنظمة الحرجة.', affectedVendor: 'عام', recommendation: 'التفاوض على خطة دعم 24/7 أو على الأقل دعم طوارئ خارج ساعات العمل' },
+  ],
+  negotiationInsights: [
+    { vendorName: 'شركة الرياض للتقنية', leveragePoints: ['السعر أعلى من المتوسط — هامش للتفاوض 5-8%', 'المنافسة قوية من مؤسسة الخليج بسعر أقل بكثير'], priceNegotiationPotential: 'متوسط', nonPriceConcessions: ['تقليص الجدول الزمني المقترح', 'إضافة دعم فني خارج ساعات العمل', 'ضمان إضافي على جودة المخرجات'] },
+    { vendorName: 'مؤسسة الخليج للحلول', leveragePoints: ['غياب خطاب الضمان يضعف موقفها التفاوضي', 'الفريق الصغير نقطة قلق مشروعة'], priceNegotiationPotential: 'منخفض', nonPriceConcessions: ['تعزيز الفريق بكوادر إضافية', 'تمديد فترة الدعم الفني بعد التسليم', 'إضافة بنود جزائية على التأخير'] },
+    { vendorName: 'شركة نجد للاستشارات', leveragePoints: ['أعلى سعر مقدم — هامش كبير للتفاوض 15-20%', 'نقص الوثائق يضعف الموقف التفاوضي', 'تاريخ تأخير سابق'], priceNegotiationPotential: 'مرتفع', nonPriceConcessions: ['ضمانات إضافية على الالتزام بالمواعيد', 'خطة تسليم تدريجية مع نقاط فحص', 'تخفيض على التجديدات المستقبلية'] },
+    { vendorName: 'مجموعة الشرق للتجارة', leveragePoints: ['المحتوى المحلي دون المستهدف يمكن استخدامه كأداة تفاوض', 'الدعم الفني المحدود'], priceNegotiationPotential: 'متوسط', nonPriceConcessions: ['رفع نسبة المحتوى المحلي كشرط تعاقدي', 'إضافة دعم طوارئ خارج أوقات العمل', 'تمديد فترة الضمان'] },
+  ],
+  awardRecommendation: {
+    recommendedVendor: 'شركة الرياض للتقنية',
+    reasoning: 'بعد تحليل جميع الأبعاد، تُوصي اللجنة بترسية المنافسة على شركة الرياض للتقنية. العرض يحقق أفضل توازن بين الجودة الفنية (فريق معتمد ومنهجية واضحة) والموثوقية (وثائق مكتملة وسجل أداء قوي) والمحتوى المحلي (72%). السعر أعلى قليلاً من المتوسط لكنه يعكس جودة الحل ويظل ضمن الميزانية المعتمدة. سجل المورد في المنصة يؤكد الالتزام والجودة.',
+    alternativeScenarios: [
+      { scenario: 'في حال إعطاء أولوية مطلقة للسعر', recommendation: 'مؤسسة الخليج للحلول', reasoning: 'أقل سعر (680,000 ريال) لكن بشرط تقديم خطاب الضمان المفقود وتعزيز الفريق. المخاطر أعلى بسبب صغر حجم الشركة وقلة الخبرة في المشاريع الكبيرة.' },
+      { scenario: 'في حال إعطاء أولوية للجودة التقنية بغض النظر عن السعر', recommendation: 'شركة نجد للاستشارات', reasoning: 'أعلى جودة فنية مع شهادات دولية لكن السعر مرتفع جداً (850,000 ريال) ويجب التفاوض على تخفيض 15-20% وطلب ضمانات على الالتزام بالمواعيد.' },
+    ],
+    nextSteps: [
+      'منح مؤسسة الخليج وشركة نجد مهلة 5 أيام عمل لاستكمال الوثائق الناقصة',
+      'التفاوض مع شركة الرياض للتقنية على تخفيض السعر 5% وتقليص الجدول الزمني',
+      'إعداد محضر التقييم النهائي وإرساله للجنة الاعتماد',
+      'التأكد من الاعتماد المالي الكافي قبل الترسية',
+    ],
+  },
+}
+
+// ─── AI Analysis Tab ───
+
+function AITab({ rfx, scores }: {
+  rfx: { title: string; referenceNumber: string; type: RFxType; estimatedValue: number; description: string }
+  scores: Record<string, Record<string, number>>
+}) {
+  const [analysis, setAnalysis] = useState<AIAnalysis | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['executive']))
+  const [expandedVendors, setExpandedVendors] = useState<Set<string>>(new Set())
+
+  const toggleSection = (key: string) => {
+    setExpandedSections(prev => {
+      const next = new Set(prev)
+      next.has(key) ? next.delete(key) : next.add(key)
+      return next
+    })
+  }
+
+  const toggleVendor = (id: string) => {
+    setExpandedVendors(prev => {
+      const next = new Set(prev)
+      next.has(id) ? next.delete(id) : next.add(id)
+      return next
+    })
+  }
+
+  const relevantVendors = procurementVendors.filter(v =>
+    mockBids.some(b => b.vendorId === v.id)
+  )
+
+  const runAnalysis = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/analyze-bids', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rfx: { title: rfx.title, referenceNumber: rfx.referenceNumber, type: rfx.type, estimatedValue: rfx.estimatedValue, description: rfx.description },
+          bids: mockBids.map(b => ({ ...b })),
+          vendors: relevantVendors.map(v => ({ name: v.name, classification: v.classification, region: v.region, rating: v.rating, contractsCount: v.contractsCount, totalContractsValue: v.totalContractsValue, reputationNotes: v.reputationNotes || '', performanceHistory: v.performanceHistory || [] })),
+          criteria,
+          scores,
+        }),
+      })
+      const data = await res.json()
+      if (data.error === 'NO_API_KEY') {
+        setAnalysis(fallbackAnalysis)
+      } else if (data.analysis) {
+        setAnalysis(data.analysis)
+      } else {
+        setError('حدث خطأ في تحليل العروض')
+      }
+    } catch {
+      setAnalysis(fallbackAnalysis)
+    } finally {
+      setLoading(false)
+      setExpandedSections(new Set(['executive', 'comparison', 'risks', 'recommendation']))
+    }
+  }, [rfx, scores])
+
+  if (!analysis && !loading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 space-y-6">
+        <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-4xl shadow-lg">
+          🤖
+        </div>
+        <div className="text-center">
+          <h3 className="text-xl font-bold text-gray-900">التحليل الذكي للعروض</h3>
+          <p className="mt-2 max-w-lg text-sm text-gray-500 leading-relaxed">
+            سيقوم الذكاء الاصطناعي بتحليل جميع العروض المقدمة تحليلاً شاملاً يشمل: التقييم الفني والمالي، المقارنة المحايدة، سمعة الموردين، تنبيهات المخاطر، نصائح التفاوض، وتوصية الترسية.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={runAnalysis}
+          className="rounded-xl bg-gradient-to-l from-emerald-600 to-teal-600 px-8 py-3 text-sm font-bold text-white shadow-lg hover:from-emerald-700 hover:to-teal-700 transition-all hover:shadow-xl"
+        >
+          🤖 بدء التحليل الذكي
+        </button>
+        <p className="text-[11px] text-gray-400">يستغرق التحليل 15-30 ثانية تقريباً</p>
+      </div>
+    )
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-4 py-8">
+        <div className="flex flex-col items-center justify-center space-y-4">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-3xl animate-pulse">🤖</div>
+          <p className="text-sm font-bold text-gray-700">جارٍ تحليل العروض بالذكاء الاصطناعي...</p>
+          <p className="text-xs text-gray-400">يتم تحليل 4 عروض مع بيانات الموردين ومعايير التقييم</p>
+        </div>
+        <div className="mx-auto max-w-2xl space-y-3 pt-4">
+          {['تحليل العروض الفنية...', 'مقارنة الأسعار والتكاليف...', 'مراجعة سمعة الموردين...', 'تحديد المخاطر والتنبيهات...', 'إعداد التوصيات...'].map((step, i) => (
+            <div key={i} className="flex items-center gap-3 rounded-lg bg-gray-50 px-4 py-3 animate-pulse" style={{ animationDelay: `${i * 200}ms` }}>
+              <div className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" style={{ animationDelay: `${i * 300}ms` }} />
+              <span className="text-xs text-gray-500">{step}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 space-y-4">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-red-100 text-3xl">⚠️</div>
+        <p className="text-sm font-bold text-red-700">{error}</p>
+        <button type="button" onClick={runAnalysis} className="rounded-lg bg-emerald-600 px-6 py-2 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors">
+          إعادة المحاولة
+        </button>
+      </div>
+    )
+  }
+
+  if (!analysis) return null
+
+  const severityConfig = {
+    high: { label: 'عالي', classes: 'bg-red-100 text-red-700 border-red-200', icon: '🔴' },
+    medium: { label: 'متوسط', classes: 'bg-yellow-100 text-yellow-700 border-yellow-200', icon: '🟡' },
+    low: { label: 'منخفض', classes: 'bg-blue-100 text-blue-700 border-blue-200', icon: '🔵' },
+  }
+
+  const reputationColors: Record<string, string> = {
+    'ممتاز': 'bg-green-100 text-green-700 border-green-200',
+    'جيد': 'bg-blue-100 text-blue-700 border-blue-200',
+    'مقبول': 'bg-yellow-100 text-yellow-700 border-yellow-200',
+    'ضعيف': 'bg-red-100 text-red-700 border-red-200',
+  }
+
+  const negotiationPotentialColors: Record<string, string> = {
+    'مرتفع': 'text-green-700 bg-green-50',
+    'متوسط': 'text-yellow-700 bg-yellow-50',
+    'منخفض': 'text-red-700 bg-red-50',
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <span className="text-2xl">🤖</span>
+          <div>
+            <h3 className="text-lg font-bold text-gray-900">التحليل الذكي للعروض</h3>
+            <p className="text-xs text-gray-400">تم التحليل بواسطة الذكاء الاصطناعي — يُنصح بمراجعة التوصيات مع فريق التقييم</p>
+          </div>
+        </div>
+        <button type="button" onClick={runAnalysis} className="rounded-lg border border-gray-200 px-4 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+          إعادة التحليل ↻
+        </button>
+      </div>
+
+      {/* Section 1: Executive Summary */}
+      <SectionCard
+        title="الملخص التنفيذي"
+        icon="📋"
+        color="emerald"
+        expanded={expandedSections.has('executive')}
+        onToggle={() => toggleSection('executive')}
+      >
+        <div className="prose prose-sm max-w-none text-gray-700 leading-relaxed whitespace-pre-line">
+          {analysis.executiveSummary}
+        </div>
+      </SectionCard>
+
+      {/* Section 2: Per-Vendor Deep Analysis */}
+      <SectionCard
+        title="تحليل تفصيلي لكل عرض"
+        icon="🔍"
+        color="blue"
+        expanded={expandedSections.has('vendors')}
+        onToggle={() => toggleSection('vendors')}
+      >
+        <div className="space-y-3">
+          {analysis.vendorAnalyses.map((va) => (
+            <div key={va.vendorId} className="rounded-xl border border-gray-200 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => toggleVendor(va.vendorId)}
+                className="flex w-full items-center justify-between px-5 py-4 text-right hover:bg-gray-50 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-100 text-sm font-bold text-blue-700">
+                    {va.vendorName.charAt(0)}
+                  </div>
+                  <div>
+                    <span className="text-sm font-bold text-gray-900">{va.vendorName}</span>
+                    <div className="flex gap-2 mt-0.5">
+                      <span className="text-[10px] text-green-600">{va.strengths.length} نقاط قوة</span>
+                      <span className="text-[10px] text-red-500">{va.weaknesses.length} نقاط ضعف</span>
+                      {va.riskFlags.length > 0 && <span className="text-[10px] text-orange-500">{va.riskFlags.length} تنبيهات</span>}
+                    </div>
+                  </div>
+                </div>
+                <span className="text-gray-400 text-sm">{expandedVendors.has(va.vendorId) ? '▲' : '▼'}</span>
+              </button>
+              {expandedVendors.has(va.vendorId) && (
+                <div className="border-t border-gray-100 p-5 space-y-4">
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="rounded-lg bg-blue-50/50 p-4">
+                      <h5 className="text-xs font-bold text-blue-700 mb-2">التحليل الفني</h5>
+                      <p className="text-xs text-gray-600 leading-relaxed">{va.technicalSummary}</p>
+                    </div>
+                    <div className="rounded-lg bg-purple-50/50 p-4">
+                      <h5 className="text-xs font-bold text-purple-700 mb-2">التحليل المالي</h5>
+                      <p className="text-xs text-gray-600 leading-relaxed">{va.financialSummary}</p>
+                    </div>
+                  </div>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div>
+                      <h5 className="text-xs font-bold text-green-700 mb-2">نقاط القوة</h5>
+                      <ul className="space-y-1.5">
+                        {va.strengths.map((s, i) => (
+                          <li key={i} className="flex items-start gap-2 text-xs text-gray-600">
+                            <span className="mt-0.5 text-green-500 shrink-0">✓</span>{s}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div>
+                      <h5 className="text-xs font-bold text-red-600 mb-2">نقاط الضعف</h5>
+                      <ul className="space-y-1.5">
+                        {va.weaknesses.map((w, i) => (
+                          <li key={i} className="flex items-start gap-2 text-xs text-gray-600">
+                            <span className="mt-0.5 text-red-400 shrink-0">✗</span>{w}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                  {va.riskFlags.length > 0 && (
+                    <div className="rounded-lg bg-orange-50 border border-orange-200 p-3">
+                      <h5 className="text-xs font-bold text-orange-700 mb-1.5">تنبيهات مخاطر</h5>
+                      <ul className="space-y-1">
+                        {va.riskFlags.map((r, i) => (
+                          <li key={i} className="flex items-start gap-2 text-xs text-orange-800">
+                            <span className="mt-0.5 shrink-0">⚠️</span>{r}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {va.thingsToWatch.length > 0 && (
+                    <div className="rounded-lg bg-gray-50 p-3">
+                      <h5 className="text-xs font-bold text-gray-700 mb-1.5">أشياء يجب التحقق منها</h5>
+                      <ul className="space-y-1">
+                        {va.thingsToWatch.map((t, i) => (
+                          <li key={i} className="flex items-start gap-2 text-xs text-gray-600">
+                            <span className="mt-0.5 shrink-0">👁️</span>{t}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </SectionCard>
+
+      {/* Section 3: Head-to-Head Comparison */}
+      <SectionCard
+        title="المقارنة المحايدة"
+        icon="⚖️"
+        color="indigo"
+        expanded={expandedSections.has('comparison')}
+        onToggle={() => toggleSection('comparison')}
+      >
+        <div className="space-y-5">
+          <div>
+            <h5 className="text-sm font-bold text-gray-800 mb-3">المقارنة حسب الأبعاد</h5>
+            <div className="overflow-hidden rounded-xl border border-gray-200">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-gray-200 bg-gray-50">
+                    <th className="px-4 py-3 text-right font-medium text-gray-500">البُعد</th>
+                    <th className="px-4 py-3 text-right font-medium text-gray-500">الأفضل</th>
+                    <th className="px-4 py-3 text-right font-medium text-gray-500">السبب</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {analysis.comparison.dimensions.map((d, i) => (
+                    <tr key={i} className="hover:bg-gray-50/50">
+                      <td className="px-4 py-3 font-medium text-gray-900">{d.dimension}</td>
+                      <td className="px-4 py-3">
+                        <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                          {d.winner}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-gray-600">{d.reasoning}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h5 className="text-sm font-bold text-gray-800 mb-3">الترتيب العام</h5>
+            <div className="space-y-2">
+              {analysis.comparison.overallRanking.map((r) => (
+                <div key={r.rank} className={`flex items-start gap-4 rounded-xl border p-4 ${r.rank === 1 ? 'border-emerald-200 bg-emerald-50/30' : 'border-gray-200 bg-white'}`}>
+                  <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                    r.rank === 1 ? 'bg-emerald-600 text-white' : r.rank === 2 ? 'bg-gray-300 text-gray-700' : 'bg-gray-100 text-gray-500'
+                  }`}>
+                    {r.rank}
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-gray-900">
+                      {r.vendorName}
+                      {r.rank === 1 && <span className="mr-2 text-emerald-600 text-xs">— الموصى به</span>}
+                    </p>
+                    <p className="mt-1 text-xs text-gray-600">{r.justification}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </SectionCard>
+
+      {/* Section 4: Vendor Reputation */}
+      <SectionCard
+        title="سمعة الموردين وسجل الأداء"
+        icon="⭐"
+        color="amber"
+        expanded={expandedSections.has('reputation')}
+        onToggle={() => toggleSection('reputation')}
+      >
+        <div className="grid gap-3 md:grid-cols-2">
+          {analysis.vendorReputation.map((vr, i) => (
+            <div key={i} className="rounded-xl border border-gray-200 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold text-gray-900">{vr.vendorName}</span>
+                <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${reputationColors[vr.reputationScore] || 'bg-gray-100 text-gray-600'}`}>
+                  {vr.reputationScore}
+                </span>
+              </div>
+              <p className="text-xs text-gray-600 leading-relaxed">{vr.trackRecord}</p>
+              {vr.concerns.length > 0 && (
+                <div className="rounded-lg bg-red-50 px-3 py-2">
+                  <p className="text-[10px] font-bold text-red-600 mb-1">مخاوف:</p>
+                  <ul className="space-y-0.5">
+                    {vr.concerns.map((c, j) => (
+                      <li key={j} className="text-[11px] text-red-700 flex items-start gap-1">
+                        <span className="shrink-0">•</span>{c}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </SectionCard>
+
+      {/* Section 5: Risk Alerts */}
+      <SectionCard
+        title="تنبيهات المخاطر والعلامات الحمراء"
+        icon="🚨"
+        color="red"
+        expanded={expandedSections.has('risks')}
+        onToggle={() => toggleSection('risks')}
+      >
+        <div className="space-y-3">
+          {analysis.riskAlerts.map((alert, i) => {
+            const cfg = severityConfig[alert.severity] || severityConfig.low
+            return (
+              <div key={i} className={`rounded-xl border p-4 ${cfg.classes.replace('text-', 'border-').split(' ')[0]} bg-white`}>
+                <div className="flex items-start gap-3">
+                  <span className="text-lg shrink-0">{cfg.icon}</span>
+                  <div className="flex-1 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h5 className="text-sm font-bold text-gray-900">{alert.title}</h5>
+                      <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${cfg.classes}`}>
+                        {cfg.label}
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-600 leading-relaxed">{alert.description}</p>
+                    {alert.affectedVendor !== 'عام' && (
+                      <p className="text-[11px] text-gray-500">المورد المتأثر: <span className="font-medium text-gray-700">{alert.affectedVendor}</span></p>
+                    )}
+                    <div className="rounded-lg bg-emerald-50 px-3 py-2">
+                      <p className="text-[11px] text-emerald-800"><span className="font-bold">التوصية:</span> {alert.recommendation}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </SectionCard>
+
+      {/* Section 6: Negotiation Insights */}
+      <SectionCard
+        title="نصائح ورؤى التفاوض"
+        icon="🤝"
+        color="yellow"
+        expanded={expandedSections.has('negotiation')}
+        onToggle={() => toggleSection('negotiation')}
+      >
+        <div className="space-y-3">
+          {analysis.negotiationInsights.map((ni, i) => (
+            <div key={i} className="rounded-xl border border-gray-200 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold text-gray-900">{ni.vendorName}</span>
+                <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold ${negotiationPotentialColors[ni.priceNegotiationPotential] || 'bg-gray-50 text-gray-600'}`}>
+                  فرصة التفاوض السعري: {ni.priceNegotiationPotential}
+                </span>
+              </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                <div>
+                  <p className="text-[10px] font-bold text-gray-500 mb-1.5">نقاط القوة التفاوضية لديك</p>
+                  <ul className="space-y-1">
+                    {ni.leveragePoints.map((lp, j) => (
+                      <li key={j} className="flex items-start gap-1.5 text-xs text-gray-600">
+                        <span className="mt-0.5 text-emerald-500 shrink-0">▸</span>{lp}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-gray-500 mb-1.5">تنازلات غير سعرية يمكن طلبها</p>
+                  <ul className="space-y-1">
+                    {ni.nonPriceConcessions.map((nc, j) => (
+                      <li key={j} className="flex items-start gap-1.5 text-xs text-gray-600">
+                        <span className="mt-0.5 text-blue-500 shrink-0">▸</span>{nc}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </SectionCard>
+
+      {/* Section 7: Award Recommendation */}
+      <SectionCard
+        title="توصية الترسية"
+        icon="🏆"
+        color="emerald"
+        expanded={expandedSections.has('recommendation')}
+        onToggle={() => toggleSection('recommendation')}
+      >
+        <div className="space-y-5">
+          <div className="rounded-xl bg-gradient-to-l from-emerald-50 to-teal-50 border border-emerald-200 p-5">
+            <div className="flex items-center gap-3 mb-3">
+              <span className="text-2xl">🏆</span>
+              <div>
+                <p className="text-xs text-emerald-600 font-medium">المورد الموصى به</p>
+                <p className="text-lg font-bold text-emerald-900">{analysis.awardRecommendation.recommendedVendor}</p>
+              </div>
+            </div>
+            <p className="text-sm text-gray-700 leading-relaxed">{analysis.awardRecommendation.reasoning}</p>
+          </div>
+
+          {analysis.awardRecommendation.alternativeScenarios.length > 0 && (
+            <div>
+              <h5 className="text-sm font-bold text-gray-800 mb-3">سيناريوهات بديلة</h5>
+              <div className="grid gap-3 md:grid-cols-2">
+                {analysis.awardRecommendation.alternativeScenarios.map((s, i) => (
+                  <div key={i} className="rounded-xl border border-gray-200 p-4 space-y-2">
+                    <p className="text-xs font-bold text-gray-500">{s.scenario}</p>
+                    <p className="text-sm font-bold text-gray-900">{s.recommendation}</p>
+                    <p className="text-xs text-gray-600">{s.reasoning}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div>
+            <h5 className="text-sm font-bold text-gray-800 mb-3">الخطوات التالية</h5>
+            <div className="space-y-2">
+              {analysis.awardRecommendation.nextSteps.map((step, i) => (
+                <div key={i} className="flex items-start gap-3 rounded-lg bg-gray-50 px-4 py-3">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white">{i + 1}</span>
+                  <p className="text-sm text-gray-700">{step}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </SectionCard>
+    </div>
+  )
+}
+
+function SectionCard({ title, icon, color, expanded, onToggle, children }: {
+  title: string
+  icon: string
+  color: string
+  expanded: boolean
+  onToggle: () => void
+  children: React.ReactNode
+}) {
+  const borderColors: Record<string, string> = {
+    emerald: 'border-emerald-200 hover:border-emerald-300',
+    blue: 'border-blue-200 hover:border-blue-300',
+    indigo: 'border-indigo-200 hover:border-indigo-300',
+    amber: 'border-amber-200 hover:border-amber-300',
+    red: 'border-red-200 hover:border-red-300',
+    yellow: 'border-yellow-200 hover:border-yellow-300',
+  }
+  const bgColors: Record<string, string> = {
+    emerald: 'bg-emerald-50',
+    blue: 'bg-blue-50',
+    indigo: 'bg-indigo-50',
+    amber: 'bg-amber-50',
+    red: 'bg-red-50',
+    yellow: 'bg-yellow-50',
+  }
+
+  return (
+    <div className={`rounded-xl border ${borderColors[color] || 'border-gray-200'} bg-white overflow-hidden transition-colors`}>
+      <button
+        type="button"
+        onClick={onToggle}
+        className={`flex w-full items-center justify-between px-5 py-4 text-right transition-colors ${expanded ? bgColors[color] || 'bg-gray-50' : 'hover:bg-gray-50/50'}`}
+      >
+        <div className="flex items-center gap-3">
+          <span className="text-xl">{icon}</span>
+          <span className="text-sm font-bold text-gray-900">{title}</span>
+        </div>
+        <span className="text-gray-400 text-sm">{expanded ? '▲' : '▼'}</span>
+      </button>
+      {expanded && (
+        <div className="border-t border-gray-100 p-5">
+          {children}
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ─── Main Page ───
 
 function EvaluationDetailPage() {
@@ -690,6 +1366,7 @@ function EvaluationDetailPage() {
           {activeTab === 'technical' && <TechnicalTab scores={scores} setScores={setScores} />}
           {activeTab === 'financial' && <FinancialTab scores={scores} estimatedValue={rfx.estimatedValue} />}
           {activeTab === 'results' && <ResultsTab scores={scores} />}
+          {activeTab === 'ai' && <AITab rfx={rfx} scores={scores} />}
         </div>
       </div>
     </AppLayout>

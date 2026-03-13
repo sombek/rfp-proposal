@@ -475,10 +475,40 @@ export const procurementContracts: ProcurementContract[] = [
 // ===== الموردون (20) =====
 
 export const procurementVendors: ProcurementVendor[] = [
-  { id: 'v-1', name: 'شركة المتحدة للتقنية', classification: 'توريدات', region: 'الرياض', rating: 4.5, contractsCount: 8, totalContractsValue: 3200000, registrationDate: '2020-03-15', status: 'active', contactPerson: 'عبدالرحمن الفايز', phone: '+966 11 456 7890', email: 'info@united-tech.sa', crNumber: '1010234567' },
-  { id: 'v-2', name: 'مؤسسة الحلول الرقمية', classification: 'خدمات تقنية', region: 'جدة', rating: 4.2, contractsCount: 5, totalContractsValue: 1800000, registrationDate: '2021-01-20', status: 'active', contactPerson: 'ماجد الزهراني', phone: '+966 12 345 6789', email: 'info@digital-sol.sa', crNumber: '4030345678' },
-  { id: 'v-3', name: 'Amazon Web Services', classification: 'خدمات تقنية', region: 'الرياض', rating: 4.8, contractsCount: 3, totalContractsValue: 2500000, registrationDate: '2019-06-01', status: 'active', contactPerson: 'فريق AWS السعودية', phone: '+966 11 567 8901', email: 'aws-sa@amazon.com', crNumber: '1010456789' },
-  { id: 'v-4', name: 'شركة الابتكار للاستشارات', classification: 'استشارات', region: 'الرياض', rating: 4.3, contractsCount: 4, totalContractsValue: 2100000, registrationDate: '2020-08-10', status: 'active', contactPerson: 'هند العمري', phone: '+966 11 678 9012', email: 'info@innovation-consult.sa', crNumber: '1010567890' },
+  {
+    id: 'v-1', name: 'شركة المتحدة للتقنية', classification: 'توريدات', region: 'الرياض', rating: 4.5, contractsCount: 8, totalContractsValue: 3200000, registrationDate: '2020-03-15', status: 'active', contactPerson: 'عبدالرحمن الفايز', phone: '+966 11 456 7890', email: 'info@united-tech.sa', crNumber: '1010234567',
+    performanceHistory: [
+      { projectName: 'توريد أجهزة حاسب لوزارة التعليم', year: 2023, deliveryOnTime: true, qualityRating: 4.5, notes: 'تم التسليم قبل الموعد بأسبوع مع جودة ممتازة' },
+      { projectName: 'تجهيز مركز بيانات هيئة الاتصالات', year: 2023, deliveryOnTime: true, qualityRating: 4.0, notes: 'أداء جيد مع بعض الملاحظات على التوثيق' },
+      { projectName: 'توريد شاشات ومحطات عمل — شركة أرامكو', year: 2022, deliveryOnTime: false, qualityRating: 4.2, notes: 'تأخر التسليم 10 أيام بسبب مشاكل في سلسلة التوريد العالمية' },
+    ],
+    reputationNotes: 'مورد موثوق في مجال الأجهزة التقنية مع سمعة جيدة في القطاع الحكومي. بعض التأخيرات المحدودة في فترة أزمة سلاسل التوريد لكن بشكل عام ملتزم بالمواعيد.',
+  },
+  {
+    id: 'v-2', name: 'مؤسسة الحلول الرقمية', classification: 'خدمات تقنية', region: 'جدة', rating: 4.2, contractsCount: 5, totalContractsValue: 1800000, registrationDate: '2021-01-20', status: 'active', contactPerson: 'ماجد الزهراني', phone: '+966 12 345 6789', email: 'info@digital-sol.sa', crNumber: '4030345678',
+    performanceHistory: [
+      { projectName: 'تطوير بوابة خدمات إلكترونية — وزارة الصحة', year: 2023, deliveryOnTime: true, qualityRating: 4.5, notes: 'عمل متميز وسرعة في الاستجابة لطلبات التغيير' },
+      { projectName: 'نظام إدارة المستندات — شركة الكهرباء', year: 2022, deliveryOnTime: true, qualityRating: 3.8, notes: 'جودة مقبولة لكن الدعم الفني بعد التسليم كان محدوداً' },
+    ],
+    reputationNotes: 'شركة ناشئة تنمو بسرعة. أسعارها تنافسية جداً لكن فريقها صغير نسبياً مما قد يؤثر على المشاريع الكبيرة.',
+  },
+  {
+    id: 'v-3', name: 'Amazon Web Services', classification: 'خدمات تقنية', region: 'الرياض', rating: 4.8, contractsCount: 3, totalContractsValue: 2500000, registrationDate: '2019-06-01', status: 'active', contactPerson: 'فريق AWS السعودية', phone: '+966 11 567 8901', email: 'aws-sa@amazon.com', crNumber: '1010456789',
+    performanceHistory: [
+      { projectName: 'بنية تحتية سحابية — هيئة الزكاة والضريبة', year: 2023, deliveryOnTime: true, qualityRating: 5.0, notes: 'جودة عالمية ودعم فني ممتاز' },
+      { projectName: 'خدمات حوسبة سحابية — وزارة المالية', year: 2022, deliveryOnTime: true, qualityRating: 4.8, notes: 'خدمة متميزة مع SLA ممتاز' },
+    ],
+    reputationNotes: 'شركة عالمية رائدة. جودة عالية وموثوقية كبيرة لكن أسعارها مرتفعة ونسبة المحتوى المحلي منخفضة.',
+  },
+  {
+    id: 'v-4', name: 'شركة الابتكار للاستشارات', classification: 'استشارات', region: 'الرياض', rating: 4.3, contractsCount: 4, totalContractsValue: 2100000, registrationDate: '2020-08-10', status: 'active', contactPerson: 'هند العمري', phone: '+966 11 678 9012', email: 'info@innovation-consult.sa', crNumber: '1010567890',
+    performanceHistory: [
+      { projectName: 'دراسة جدوى مشروع التحول الرقمي — أمانة الرياض', year: 2023, deliveryOnTime: true, qualityRating: 4.5, notes: 'تقرير شامل ومفصل مع توصيات عملية' },
+      { projectName: 'استشارات هيكلة إدارية — شركة المياه', year: 2023, deliveryOnTime: false, qualityRating: 3.5, notes: 'تأخر في التسليم شهرين وجودة التقرير النهائي دون المستوى المطلوب' },
+      { projectName: 'خطة استراتيجية — هيئة السياحة', year: 2022, deliveryOnTime: true, qualityRating: 4.0, notes: 'أداء جيد بشكل عام مع بعض الملاحظات على عمق التحليل' },
+    ],
+    reputationNotes: 'شركة محلية بخبرة جيدة في القطاع الحكومي. أداء متفاوت — بعض المشاريع ممتازة وبعضها دون المستوى. تحتاج إشراف ومتابعة.',
+  },
   { id: 'v-5', name: 'شركة ديلويت العربية', classification: 'استشارات', region: 'الرياض', rating: 4.7, contractsCount: 6, totalContractsValue: 5500000, registrationDate: '2018-01-15', status: 'active', contactPerson: 'طارق النعيم', phone: '+966 11 789 0123', email: 'info@deloitte.sa', crNumber: '1010678901' },
   { id: 'v-6', name: 'شركة اتحاد الخليج للتقنية', classification: 'خدمات تقنية', region: 'الدمام', rating: 4.0, contractsCount: 3, totalContractsValue: 950000, registrationDate: '2021-05-20', status: 'active', contactPerson: 'ياسر الشهري', phone: '+966 13 456 7890', email: 'info@gulf-union.sa', crNumber: '2050234567' },
   { id: 'v-7', name: 'مصنع السعودية للأثاث المكتبي', classification: 'توريدات', region: 'جدة', rating: 3.8, contractsCount: 7, totalContractsValue: 2800000, registrationDate: '2019-09-01', status: 'active', contactPerson: 'بندر القرشي', phone: '+966 12 567 8901', email: 'info@saudi-furniture.sa', crNumber: '4030456789' },
