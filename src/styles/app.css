@@ -186,3 +186,7 @@ body {
 .markdown-content a:hover {
   color: #1d4ed8;
 }
+
+.input-field {
+  @apply w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500;
+}

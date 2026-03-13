@@ -4,7 +4,7 @@ import '~/styles/app.css'
 import { fetchNotifications, markNotificationsRead, getHighMatchCount } from '~/server/tenders'
 import type { TenderNotification } from '~/lib/types'
 
-const navItems = [
+const proposalNavItems = [
   { path: '/tenders', label: 'سوق المناقصات', icon: '🏪', hasDynamicBadge: true },
   { path: '/dashboard', label: 'لوحة التحكم', icon: '📊' },
   { path: '/executive-kpis', label: 'المؤشرات التنفيذية', icon: '📈' },
@@ -13,6 +13,18 @@ const navItems = [
   { path: '/escalations', label: 'التصعيدات', icon: '🔔', badge: true },
   { path: '/company', label: 'بيانات الشركة', icon: '🏢' },
   { path: '/workflow-config', label: 'إعدادات سير العمل', icon: '⚙️' },
+]
+
+const procurementNavItems = [
+  { path: '/procurement/dashboard', label: 'لوحة التحكم', icon: '📊' },
+  { path: '/procurement/requests', label: 'طلبات الشراء', icon: '📋' },
+  { path: '/procurement/rfx', label: 'طلبات العروض — RFx', icon: '📨' },
+  { path: '/procurement/evaluation', label: 'تقييم العروض', icon: '⚖️' },
+  { path: '/procurement/contracts', label: 'العقود', icon: '📝' },
+  { path: '/procurement/approvals', label: 'الموافقات', icon: '✅' },
+  { path: '/procurement/vendors', label: 'الموردون', icon: '🏢' },
+  { path: '/procurement/reports', label: 'التقارير', icon: '📈' },
+  { path: '/procurement/settings', label: 'الإعدادات', icon: '⚙️' },
 ]
 
 function NotificationBell() {
@@ -96,59 +108,106 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const location = useLocation()
   const [highMatchCount, setHighMatchCount] = useState(0)
 
+  const isProcurement = location.pathname.startsWith('/procurement')
+
   useEffect(() => {
-    getHighMatchCount().then(setHighMatchCount).catch(() => {})
-  }, [])
+    if (!isProcurement) {
+      getHighMatchCount().then(setHighMatchCount).catch(() => {})
+    }
+  }, [isProcurement])
+
+  const navItems = isProcurement ? procurementNavItems : proposalNavItems
+  const systemTitle = isProcurement ? 'إدارة المشتريات' : 'إدارة العروض'
+  const accentColor = isProcurement ? 'emerald' : 'primary'
+  const homeLink = isProcurement ? '/procurement/dashboard' : '/dashboard'
+  const switchLabel = isProcurement ? '← الانتقال لنظام العروض' : '← الانتقال لنظام المشتريات'
+  const switchLink = isProcurement ? '/dashboard' : '/procurement/dashboard'
 
   return (
     <div className="flex min-h-screen bg-gray-50">
       <aside className="fixed right-0 top-0 z-40 flex h-screen w-64 flex-col border-l border-gray-200 bg-white shadow-sm">
+        {/* Accent top bar */}
+        <div className={`h-1 ${isProcurement ? 'bg-emerald-600' : 'bg-primary-600'}`} />
+
         <div className="flex h-16 items-center gap-3 border-b border-gray-200 px-6">
-          <Link to="/dashboard" className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-600 text-white font-bold text-base">
-              ع
+          <Link to={homeLink as any} className="flex items-center gap-3">
+            <div className={`flex h-9 w-9 items-center justify-center rounded-lg text-white font-bold text-base ${isProcurement ? 'bg-emerald-600' : 'bg-primary-600'}`}>
+              {isProcurement ? 'م' : 'ع'}
             </div>
-            <span className="text-lg font-bold text-gray-900">نظام العروض</span>
+            <span className="text-lg font-bold text-gray-900">{systemTitle}</span>
+          </Link>
+          <Link
+            to="/"
+            className="mr-auto rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
+            title="الصفحة الرئيسية"
+          >
+            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            </svg>
           </Link>
         </div>
 
         <nav className="flex-1 overflow-y-auto p-4">
-          <ul className="space-y-1">
-            {navItems.map((item) => {
-              const isActive = location.pathname === item.path ||
-                (item.path !== '/dashboard' && location.pathname.startsWith(item.path))
-              return (
-                <li key={item.path}>
-                  <Link
-                    to={item.path}
-                    className={`flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'bg-primary-50 text-primary-700'
-                        : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-                    }`}
-                  >
-                    <span className="text-lg">{item.icon}</span>
-                    <span className="flex-1">{item.label}</span>
-                    {'hasDynamicBadge' in item && item.hasDynamicBadge && highMatchCount > 0 && (
-                      <span className="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-green-500 px-1.5 text-[10px] font-bold text-white">
-                        {highMatchCount}
-                      </span>
-                    )}
-                    {'badge' in item && item.badge && !('hasDynamicBadge' in item) && (
-                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
-                        !
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
+          <div>
+            <p className={`mb-2 px-4 text-[11px] font-semibold uppercase tracking-wider ${isProcurement ? 'text-emerald-500' : 'text-gray-400'}`}>
+              {systemTitle}
+            </p>
+            <ul className="space-y-1">
+              {navItems.map((item) => {
+                const isActive = location.pathname === item.path ||
+                  (item.path !== '/dashboard' && item.path !== '/procurement/dashboard' && location.pathname.startsWith(item.path))
+                return (
+                  <li key={item.path}>
+                    <Link
+                      to={item.path}
+                      className={`flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
+                        isActive
+                          ? isProcurement
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-primary-50 text-primary-700'
+                          : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                      }`}
+                    >
+                      <span className="text-lg">{item.icon}</span>
+                      <span className="flex-1">{item.label}</span>
+                      {'hasDynamicBadge' in item && item.hasDynamicBadge && highMatchCount > 0 && (
+                        <span className="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-green-500 px-1.5 text-[10px] font-bold text-white">
+                          {highMatchCount}
+                        </span>
+                      )}
+                      {'badge' in item && item.badge && !('hasDynamicBadge' in item) && (
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
+                          !
+                        </span>
+                      )}
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
         </nav>
+
+        {/* Cross-system navigation */}
+        <div className="border-t border-gray-200 px-4 py-3">
+          <Link
+            to={switchLink as any}
+            className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-medium transition-colors ${
+              isProcurement
+                ? 'text-primary-600 hover:bg-primary-50'
+                : 'text-emerald-600 hover:bg-emerald-50'
+            }`}
+          >
+            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+            </svg>
+            {switchLabel}
+          </Link>
+        </div>
 
         <div className="border-t border-gray-200 p-4">
           <div className="flex items-center gap-3 rounded-lg bg-gray-50 px-4 py-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-100 text-primary-700 font-bold text-sm">
+            <div className={`flex h-8 w-8 items-center justify-center rounded-full font-bold text-sm ${isProcurement ? 'bg-emerald-100 text-emerald-700' : 'bg-primary-100 text-primary-700'}`}>
               أ
             </div>
             <div>
@@ -160,7 +219,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
       </aside>
 
       <main className="mr-64 flex-1">
-        <header className="sticky top-0 z-30 flex h-16 items-center border-b border-gray-200 bg-white/80 px-8 backdrop-blur-sm">
+        <header className={`sticky top-0 z-30 flex h-16 items-center border-b border-gray-200 bg-white/80 px-8 backdrop-blur-sm`}>
+          <div className={`absolute top-0 right-0 left-0 h-0.5 ${isProcurement ? 'bg-emerald-500' : 'bg-primary-500'}`} />
           <div className="flex w-full items-center justify-between">
             <NotificationBell />
             <Link

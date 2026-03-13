@@ -24,6 +24,23 @@ import { Route as ProposalProposalIdRouteImport } from './routes/proposal.$propo
 import { Route as ProposalWorkflowProposalIdRouteImport } from './routes/proposal-workflow.$proposalId'
 import { Route as ProposalGanttProposalIdRouteImport } from './routes/proposal-gantt.$proposalId'
 import { Route as ProposalDraftProposalIdRouteImport } from './routes/proposal-draft.$proposalId'
+import { Route as ProcurementSettingsRouteImport } from './routes/procurement.settings'
+import { Route as ProcurementReportsRouteImport } from './routes/procurement.reports'
+import { Route as ProcurementDashboardRouteImport } from './routes/procurement.dashboard'
+import { Route as ProcurementApprovalsRouteImport } from './routes/procurement.approvals'
+import { Route as ProcurementVendorsIndexRouteImport } from './routes/procurement.vendors.index'
+import { Route as ProcurementRfxIndexRouteImport } from './routes/procurement.rfx.index'
+import { Route as ProcurementRequestsIndexRouteImport } from './routes/procurement.requests.index'
+import { Route as ProcurementEvaluationIndexRouteImport } from './routes/procurement.evaluation.index'
+import { Route as ProcurementContractsIndexRouteImport } from './routes/procurement.contracts.index'
+import { Route as ProcurementVendorsIdRouteImport } from './routes/procurement.vendors.$id'
+import { Route as ProcurementRfxNewRouteImport } from './routes/procurement.rfx.new'
+import { Route as ProcurementRfxIdRouteImport } from './routes/procurement.rfx.$id'
+import { Route as ProcurementRequestsNewRouteImport } from './routes/procurement.requests.new'
+import { Route as ProcurementRequestsIdRouteImport } from './routes/procurement.requests.$id'
+import { Route as ProcurementEvaluationIdRouteImport } from './routes/procurement.evaluation.$id'
+import { Route as ProcurementContractsNewRouteImport } from './routes/procurement.contracts.new'
+import { Route as ProcurementContractsIdRouteImport } from './routes/procurement.contracts.$id'
 
 const WorkflowConfigRoute = WorkflowConfigRouteImport.update({
   id: '/workflow-config',
@@ -101,6 +118,94 @@ const ProposalDraftProposalIdRoute = ProposalDraftProposalIdRouteImport.update({
   path: '/proposal-draft/$proposalId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProcurementSettingsRoute = ProcurementSettingsRouteImport.update({
+  id: '/procurement/settings',
+  path: '/procurement/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProcurementReportsRoute = ProcurementReportsRouteImport.update({
+  id: '/procurement/reports',
+  path: '/procurement/reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProcurementDashboardRoute = ProcurementDashboardRouteImport.update({
+  id: '/procurement/dashboard',
+  path: '/procurement/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProcurementApprovalsRoute = ProcurementApprovalsRouteImport.update({
+  id: '/procurement/approvals',
+  path: '/procurement/approvals',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProcurementVendorsIndexRoute = ProcurementVendorsIndexRouteImport.update({
+  id: '/procurement/vendors/',
+  path: '/procurement/vendors/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProcurementRfxIndexRoute = ProcurementRfxIndexRouteImport.update({
+  id: '/procurement/rfx/',
+  path: '/procurement/rfx/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProcurementRequestsIndexRoute =
+  ProcurementRequestsIndexRouteImport.update({
+    id: '/procurement/requests/',
+    path: '/procurement/requests/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ProcurementEvaluationIndexRoute =
+  ProcurementEvaluationIndexRouteImport.update({
+    id: '/procurement/evaluation/',
+    path: '/procurement/evaluation/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ProcurementContractsIndexRoute =
+  ProcurementContractsIndexRouteImport.update({
+    id: '/procurement/contracts/',
+    path: '/procurement/contracts/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ProcurementVendorsIdRoute = ProcurementVendorsIdRouteImport.update({
+  id: '/procurement/vendors/$id',
+  path: '/procurement/vendors/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProcurementRfxNewRoute = ProcurementRfxNewRouteImport.update({
+  id: '/procurement/rfx/new',
+  path: '/procurement/rfx/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProcurementRfxIdRoute = ProcurementRfxIdRouteImport.update({
+  id: '/procurement/rfx/$id',
+  path: '/procurement/rfx/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProcurementRequestsNewRoute = ProcurementRequestsNewRouteImport.update({
+  id: '/procurement/requests/new',
+  path: '/procurement/requests/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProcurementRequestsIdRoute = ProcurementRequestsIdRouteImport.update({
+  id: '/procurement/requests/$id',
+  path: '/procurement/requests/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProcurementEvaluationIdRoute = ProcurementEvaluationIdRouteImport.update({
+  id: '/procurement/evaluation/$id',
+  path: '/procurement/evaluation/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProcurementContractsNewRoute = ProcurementContractsNewRouteImport.update({
+  id: '/procurement/contracts/new',
+  path: '/procurement/contracts/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProcurementContractsIdRoute = ProcurementContractsIdRouteImport.update({
+  id: '/procurement/contracts/$id',
+  path: '/procurement/contracts/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -109,6 +214,10 @@ export interface FileRoutesByFullPath {
   '/escalations': typeof EscalationsRoute
   '/executive-kpis': typeof ExecutiveKpisRoute
   '/workflow-config': typeof WorkflowConfigRoute
+  '/procurement/approvals': typeof ProcurementApprovalsRoute
+  '/procurement/dashboard': typeof ProcurementDashboardRoute
+  '/procurement/reports': typeof ProcurementReportsRoute
+  '/procurement/settings': typeof ProcurementSettingsRoute
   '/proposal-draft/$proposalId': typeof ProposalDraftProposalIdRoute
   '/proposal-gantt/$proposalId': typeof ProposalGanttProposalIdRoute
   '/proposal-workflow/$proposalId': typeof ProposalWorkflowProposalIdRoute
@@ -118,6 +227,19 @@ export interface FileRoutesByFullPath {
   '/proposals/': typeof ProposalsIndexRoute
   '/rfps/': typeof RfpsIndexRoute
   '/tenders/': typeof TendersIndexRoute
+  '/procurement/contracts/$id': typeof ProcurementContractsIdRoute
+  '/procurement/contracts/new': typeof ProcurementContractsNewRoute
+  '/procurement/evaluation/$id': typeof ProcurementEvaluationIdRoute
+  '/procurement/requests/$id': typeof ProcurementRequestsIdRoute
+  '/procurement/requests/new': typeof ProcurementRequestsNewRoute
+  '/procurement/rfx/$id': typeof ProcurementRfxIdRoute
+  '/procurement/rfx/new': typeof ProcurementRfxNewRoute
+  '/procurement/vendors/$id': typeof ProcurementVendorsIdRoute
+  '/procurement/contracts/': typeof ProcurementContractsIndexRoute
+  '/procurement/evaluation/': typeof ProcurementEvaluationIndexRoute
+  '/procurement/requests/': typeof ProcurementRequestsIndexRoute
+  '/procurement/rfx/': typeof ProcurementRfxIndexRoute
+  '/procurement/vendors/': typeof ProcurementVendorsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -126,6 +248,10 @@ export interface FileRoutesByTo {
   '/escalations': typeof EscalationsRoute
   '/executive-kpis': typeof ExecutiveKpisRoute
   '/workflow-config': typeof WorkflowConfigRoute
+  '/procurement/approvals': typeof ProcurementApprovalsRoute
+  '/procurement/dashboard': typeof ProcurementDashboardRoute
+  '/procurement/reports': typeof ProcurementReportsRoute
+  '/procurement/settings': typeof ProcurementSettingsRoute
   '/proposal-draft/$proposalId': typeof ProposalDraftProposalIdRoute
   '/proposal-gantt/$proposalId': typeof ProposalGanttProposalIdRoute
   '/proposal-workflow/$proposalId': typeof ProposalWorkflowProposalIdRoute
@@ -135,6 +261,19 @@ export interface FileRoutesByTo {
   '/proposals': typeof ProposalsIndexRoute
   '/rfps': typeof RfpsIndexRoute
   '/tenders': typeof TendersIndexRoute
+  '/procurement/contracts/$id': typeof ProcurementContractsIdRoute
+  '/procurement/contracts/new': typeof ProcurementContractsNewRoute
+  '/procurement/evaluation/$id': typeof ProcurementEvaluationIdRoute
+  '/procurement/requests/$id': typeof ProcurementRequestsIdRoute
+  '/procurement/requests/new': typeof ProcurementRequestsNewRoute
+  '/procurement/rfx/$id': typeof ProcurementRfxIdRoute
+  '/procurement/rfx/new': typeof ProcurementRfxNewRoute
+  '/procurement/vendors/$id': typeof ProcurementVendorsIdRoute
+  '/procurement/contracts': typeof ProcurementContractsIndexRoute
+  '/procurement/evaluation': typeof ProcurementEvaluationIndexRoute
+  '/procurement/requests': typeof ProcurementRequestsIndexRoute
+  '/procurement/rfx': typeof ProcurementRfxIndexRoute
+  '/procurement/vendors': typeof ProcurementVendorsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -144,6 +283,10 @@ export interface FileRoutesById {
   '/escalations': typeof EscalationsRoute
   '/executive-kpis': typeof ExecutiveKpisRoute
   '/workflow-config': typeof WorkflowConfigRoute
+  '/procurement/approvals': typeof ProcurementApprovalsRoute
+  '/procurement/dashboard': typeof ProcurementDashboardRoute
+  '/procurement/reports': typeof ProcurementReportsRoute
+  '/procurement/settings': typeof ProcurementSettingsRoute
   '/proposal-draft/$proposalId': typeof ProposalDraftProposalIdRoute
   '/proposal-gantt/$proposalId': typeof ProposalGanttProposalIdRoute
   '/proposal-workflow/$proposalId': typeof ProposalWorkflowProposalIdRoute
@@ -153,6 +296,19 @@ export interface FileRoutesById {
   '/proposals/': typeof ProposalsIndexRoute
   '/rfps/': typeof RfpsIndexRoute
   '/tenders/': typeof TendersIndexRoute
+  '/procurement/contracts/$id': typeof ProcurementContractsIdRoute
+  '/procurement/contracts/new': typeof ProcurementContractsNewRoute
+  '/procurement/evaluation/$id': typeof ProcurementEvaluationIdRoute
+  '/procurement/requests/$id': typeof ProcurementRequestsIdRoute
+  '/procurement/requests/new': typeof ProcurementRequestsNewRoute
+  '/procurement/rfx/$id': typeof ProcurementRfxIdRoute
+  '/procurement/rfx/new': typeof ProcurementRfxNewRoute
+  '/procurement/vendors/$id': typeof ProcurementVendorsIdRoute
+  '/procurement/contracts/': typeof ProcurementContractsIndexRoute
+  '/procurement/evaluation/': typeof ProcurementEvaluationIndexRoute
+  '/procurement/requests/': typeof ProcurementRequestsIndexRoute
+  '/procurement/rfx/': typeof ProcurementRfxIndexRoute
+  '/procurement/vendors/': typeof ProcurementVendorsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -163,6 +319,10 @@ export interface FileRouteTypes {
     | '/escalations'
     | '/executive-kpis'
     | '/workflow-config'
+    | '/procurement/approvals'
+    | '/procurement/dashboard'
+    | '/procurement/reports'
+    | '/procurement/settings'
     | '/proposal-draft/$proposalId'
     | '/proposal-gantt/$proposalId'
     | '/proposal-workflow/$proposalId'
@@ -172,6 +332,19 @@ export interface FileRouteTypes {
     | '/proposals/'
     | '/rfps/'
     | '/tenders/'
+    | '/procurement/contracts/$id'
+    | '/procurement/contracts/new'
+    | '/procurement/evaluation/$id'
+    | '/procurement/requests/$id'
+    | '/procurement/requests/new'
+    | '/procurement/rfx/$id'
+    | '/procurement/rfx/new'
+    | '/procurement/vendors/$id'
+    | '/procurement/contracts/'
+    | '/procurement/evaluation/'
+    | '/procurement/requests/'
+    | '/procurement/rfx/'
+    | '/procurement/vendors/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -180,6 +353,10 @@ export interface FileRouteTypes {
     | '/escalations'
     | '/executive-kpis'
     | '/workflow-config'
+    | '/procurement/approvals'
+    | '/procurement/dashboard'
+    | '/procurement/reports'
+    | '/procurement/settings'
     | '/proposal-draft/$proposalId'
     | '/proposal-gantt/$proposalId'
     | '/proposal-workflow/$proposalId'
@@ -189,6 +366,19 @@ export interface FileRouteTypes {
     | '/proposals'
     | '/rfps'
     | '/tenders'
+    | '/procurement/contracts/$id'
+    | '/procurement/contracts/new'
+    | '/procurement/evaluation/$id'
+    | '/procurement/requests/$id'
+    | '/procurement/requests/new'
+    | '/procurement/rfx/$id'
+    | '/procurement/rfx/new'
+    | '/procurement/vendors/$id'
+    | '/procurement/contracts'
+    | '/procurement/evaluation'
+    | '/procurement/requests'
+    | '/procurement/rfx'
+    | '/procurement/vendors'
   id:
     | '__root__'
     | '/'
@@ -197,6 +387,10 @@ export interface FileRouteTypes {
     | '/escalations'
     | '/executive-kpis'
     | '/workflow-config'
+    | '/procurement/approvals'
+    | '/procurement/dashboard'
+    | '/procurement/reports'
+    | '/procurement/settings'
     | '/proposal-draft/$proposalId'
     | '/proposal-gantt/$proposalId'
     | '/proposal-workflow/$proposalId'
@@ -206,6 +400,19 @@ export interface FileRouteTypes {
     | '/proposals/'
     | '/rfps/'
     | '/tenders/'
+    | '/procurement/contracts/$id'
+    | '/procurement/contracts/new'
+    | '/procurement/evaluation/$id'
+    | '/procurement/requests/$id'
+    | '/procurement/requests/new'
+    | '/procurement/rfx/$id'
+    | '/procurement/rfx/new'
+    | '/procurement/vendors/$id'
+    | '/procurement/contracts/'
+    | '/procurement/evaluation/'
+    | '/procurement/requests/'
+    | '/procurement/rfx/'
+    | '/procurement/vendors/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -215,6 +422,10 @@ export interface RootRouteChildren {
   EscalationsRoute: typeof EscalationsRoute
   ExecutiveKpisRoute: typeof ExecutiveKpisRoute
   WorkflowConfigRoute: typeof WorkflowConfigRoute
+  ProcurementApprovalsRoute: typeof ProcurementApprovalsRoute
+  ProcurementDashboardRoute: typeof ProcurementDashboardRoute
+  ProcurementReportsRoute: typeof ProcurementReportsRoute
+  ProcurementSettingsRoute: typeof ProcurementSettingsRoute
   ProposalDraftProposalIdRoute: typeof ProposalDraftProposalIdRoute
   ProposalGanttProposalIdRoute: typeof ProposalGanttProposalIdRoute
   ProposalWorkflowProposalIdRoute: typeof ProposalWorkflowProposalIdRoute
@@ -224,6 +435,19 @@ export interface RootRouteChildren {
   ProposalsIndexRoute: typeof ProposalsIndexRoute
   RfpsIndexRoute: typeof RfpsIndexRoute
   TendersIndexRoute: typeof TendersIndexRoute
+  ProcurementContractsIdRoute: typeof ProcurementContractsIdRoute
+  ProcurementContractsNewRoute: typeof ProcurementContractsNewRoute
+  ProcurementEvaluationIdRoute: typeof ProcurementEvaluationIdRoute
+  ProcurementRequestsIdRoute: typeof ProcurementRequestsIdRoute
+  ProcurementRequestsNewRoute: typeof ProcurementRequestsNewRoute
+  ProcurementRfxIdRoute: typeof ProcurementRfxIdRoute
+  ProcurementRfxNewRoute: typeof ProcurementRfxNewRoute
+  ProcurementVendorsIdRoute: typeof ProcurementVendorsIdRoute
+  ProcurementContractsIndexRoute: typeof ProcurementContractsIndexRoute
+  ProcurementEvaluationIndexRoute: typeof ProcurementEvaluationIndexRoute
+  ProcurementRequestsIndexRoute: typeof ProcurementRequestsIndexRoute
+  ProcurementRfxIndexRoute: typeof ProcurementRfxIndexRoute
+  ProcurementVendorsIndexRoute: typeof ProcurementVendorsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -333,6 +557,125 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProposalDraftProposalIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/procurement/settings': {
+      id: '/procurement/settings'
+      path: '/procurement/settings'
+      fullPath: '/procurement/settings'
+      preLoaderRoute: typeof ProcurementSettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/procurement/reports': {
+      id: '/procurement/reports'
+      path: '/procurement/reports'
+      fullPath: '/procurement/reports'
+      preLoaderRoute: typeof ProcurementReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/procurement/dashboard': {
+      id: '/procurement/dashboard'
+      path: '/procurement/dashboard'
+      fullPath: '/procurement/dashboard'
+      preLoaderRoute: typeof ProcurementDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/procurement/approvals': {
+      id: '/procurement/approvals'
+      path: '/procurement/approvals'
+      fullPath: '/procurement/approvals'
+      preLoaderRoute: typeof ProcurementApprovalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/procurement/vendors/': {
+      id: '/procurement/vendors/'
+      path: '/procurement/vendors'
+      fullPath: '/procurement/vendors/'
+      preLoaderRoute: typeof ProcurementVendorsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/procurement/rfx/': {
+      id: '/procurement/rfx/'
+      path: '/procurement/rfx'
+      fullPath: '/procurement/rfx/'
+      preLoaderRoute: typeof ProcurementRfxIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/procurement/requests/': {
+      id: '/procurement/requests/'
+      path: '/procurement/requests'
+      fullPath: '/procurement/requests/'
+      preLoaderRoute: typeof ProcurementRequestsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/procurement/evaluation/': {
+      id: '/procurement/evaluation/'
+      path: '/procurement/evaluation'
+      fullPath: '/procurement/evaluation/'
+      preLoaderRoute: typeof ProcurementEvaluationIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/procurement/contracts/': {
+      id: '/procurement/contracts/'
+      path: '/procurement/contracts'
+      fullPath: '/procurement/contracts/'
+      preLoaderRoute: typeof ProcurementContractsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/procurement/vendors/$id': {
+      id: '/procurement/vendors/$id'
+      path: '/procurement/vendors/$id'
+      fullPath: '/procurement/vendors/$id'
+      preLoaderRoute: typeof ProcurementVendorsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/procurement/rfx/new': {
+      id: '/procurement/rfx/new'
+      path: '/procurement/rfx/new'
+      fullPath: '/procurement/rfx/new'
+      preLoaderRoute: typeof ProcurementRfxNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/procurement/rfx/$id': {
+      id: '/procurement/rfx/$id'
+      path: '/procurement/rfx/$id'
+      fullPath: '/procurement/rfx/$id'
+      preLoaderRoute: typeof ProcurementRfxIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/procurement/requests/new': {
+      id: '/procurement/requests/new'
+      path: '/procurement/requests/new'
+      fullPath: '/procurement/requests/new'
+      preLoaderRoute: typeof ProcurementRequestsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/procurement/requests/$id': {
+      id: '/procurement/requests/$id'
+      path: '/procurement/requests/$id'
+      fullPath: '/procurement/requests/$id'
+      preLoaderRoute: typeof ProcurementRequestsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/procurement/evaluation/$id': {
+      id: '/procurement/evaluation/$id'
+      path: '/procurement/evaluation/$id'
+      fullPath: '/procurement/evaluation/$id'
+      preLoaderRoute: typeof ProcurementEvaluationIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/procurement/contracts/new': {
+      id: '/procurement/contracts/new'
+      path: '/procurement/contracts/new'
+      fullPath: '/procurement/contracts/new'
+      preLoaderRoute: typeof ProcurementContractsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/procurement/contracts/$id': {
+      id: '/procurement/contracts/$id'
+      path: '/procurement/contracts/$id'
+      fullPath: '/procurement/contracts/$id'
+      preLoaderRoute: typeof ProcurementContractsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -343,6 +686,10 @@ const rootRouteChildren: RootRouteChildren = {
   EscalationsRoute: EscalationsRoute,
   ExecutiveKpisRoute: ExecutiveKpisRoute,
   WorkflowConfigRoute: WorkflowConfigRoute,
+  ProcurementApprovalsRoute: ProcurementApprovalsRoute,
+  ProcurementDashboardRoute: ProcurementDashboardRoute,
+  ProcurementReportsRoute: ProcurementReportsRoute,
+  ProcurementSettingsRoute: ProcurementSettingsRoute,
   ProposalDraftProposalIdRoute: ProposalDraftProposalIdRoute,
   ProposalGanttProposalIdRoute: ProposalGanttProposalIdRoute,
   ProposalWorkflowProposalIdRoute: ProposalWorkflowProposalIdRoute,
@@ -352,6 +699,19 @@ const rootRouteChildren: RootRouteChildren = {
   ProposalsIndexRoute: ProposalsIndexRoute,
   RfpsIndexRoute: RfpsIndexRoute,
   TendersIndexRoute: TendersIndexRoute,
+  ProcurementContractsIdRoute: ProcurementContractsIdRoute,
+  ProcurementContractsNewRoute: ProcurementContractsNewRoute,
+  ProcurementEvaluationIdRoute: ProcurementEvaluationIdRoute,
+  ProcurementRequestsIdRoute: ProcurementRequestsIdRoute,
+  ProcurementRequestsNewRoute: ProcurementRequestsNewRoute,
+  ProcurementRfxIdRoute: ProcurementRfxIdRoute,
+  ProcurementRfxNewRoute: ProcurementRfxNewRoute,
+  ProcurementVendorsIdRoute: ProcurementVendorsIdRoute,
+  ProcurementContractsIndexRoute: ProcurementContractsIndexRoute,
+  ProcurementEvaluationIndexRoute: ProcurementEvaluationIndexRoute,
+  ProcurementRequestsIndexRoute: ProcurementRequestsIndexRoute,
+  ProcurementRfxIndexRoute: ProcurementRfxIndexRoute,
+  ProcurementVendorsIndexRoute: ProcurementVendorsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
