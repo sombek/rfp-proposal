@@ -728,10 +728,11 @@ function AITab({ rfx, scores }: {
   rfx: { title: string; referenceNumber: string; type: RFxType; estimatedValue: number; description: string }
   scores: Record<string, Record<string, number>>
 }) {
-  const [analysis, setAnalysis] = useState<AIAnalysis | null>(null)
+  const [analysis, setAnalysis] = useState<AIAnalysis | null>(fallbackAnalysis)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['executive']))
+  const [isLiveAI, setIsLiveAI] = useState(false)
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['executive', 'comparison', 'risks', 'recommendation']))
   const [expandedVendors, setExpandedVendors] = useState<Set<string>>(new Set())
 
   const toggleSection = (key: string) => {
@@ -772,42 +773,21 @@ function AITab({ rfx, scores }: {
       const data = await res.json()
       if (data.error === 'NO_API_KEY') {
         setAnalysis(fallbackAnalysis)
+        setIsLiveAI(false)
       } else if (data.analysis) {
         setAnalysis(data.analysis)
+        setIsLiveAI(true)
       } else {
         setError('حدث خطأ في تحليل العروض')
       }
     } catch {
       setAnalysis(fallbackAnalysis)
+      setIsLiveAI(false)
     } finally {
       setLoading(false)
       setExpandedSections(new Set(['executive', 'comparison', 'risks', 'recommendation']))
     }
   }, [rfx, scores])
-
-  if (!analysis && !loading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-16 space-y-6">
-        <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-4xl shadow-lg">
-          🤖
-        </div>
-        <div className="text-center">
-          <h3 className="text-xl font-bold text-gray-900">التحليل الذكي للعروض</h3>
-          <p className="mt-2 max-w-lg text-sm text-gray-500 leading-relaxed">
-            سيقوم الذكاء الاصطناعي بتحليل جميع العروض المقدمة تحليلاً شاملاً يشمل: التقييم الفني والمالي، المقارنة المحايدة، سمعة الموردين، تنبيهات المخاطر، نصائح التفاوض، وتوصية الترسية.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={runAnalysis}
-          className="rounded-xl bg-gradient-to-l from-emerald-600 to-teal-600 px-8 py-3 text-sm font-bold text-white shadow-lg hover:from-emerald-700 hover:to-teal-700 transition-all hover:shadow-xl"
-        >
-          🤖 بدء التحليل الذكي
-        </button>
-        <p className="text-[11px] text-gray-400">يستغرق التحليل 15-30 ثانية تقريباً</p>
-      </div>
-    )
-  }
 
   if (loading) {
     return (
@@ -869,11 +849,18 @@ function AITab({ rfx, scores }: {
           <span className="text-2xl">🤖</span>
           <div>
             <h3 className="text-lg font-bold text-gray-900">التحليل الذكي للعروض</h3>
-            <p className="text-xs text-gray-400">تم التحليل بواسطة الذكاء الاصطناعي — يُنصح بمراجعة التوصيات مع فريق التقييم</p>
+            <div className="flex items-center gap-2 mt-0.5">
+              {isLiveAI ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">تحليل ذكاء اصطناعي حي</span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 border border-gray-200 px-2 py-0.5 text-[10px] font-bold text-gray-500">بيانات تحليل افتراضية</span>
+              )}
+              <span className="text-[11px] text-gray-400">يُنصح بمراجعة التوصيات مع فريق التقييم</span>
+            </div>
           </div>
         </div>
-        <button type="button" onClick={runAnalysis} className="rounded-lg border border-gray-200 px-4 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors">
-          إعادة التحليل ↻
+        <button type="button" onClick={runAnalysis} disabled={loading} className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition-colors disabled:opacity-50">
+          {loading ? 'جارٍ التحليل...' : '🤖 تحليل بالذكاء الاصطناعي'}
         </button>
       </div>
 
