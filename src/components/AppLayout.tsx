@@ -3,6 +3,7 @@ import { type ReactNode, useState, useEffect, useCallback } from 'react'
 import '~/styles/app.css'
 import { fetchNotifications, markNotificationsRead, getHighMatchCount } from '~/server/tenders'
 import type { TenderNotification } from '~/lib/types'
+import { procurementApprovals } from '~/lib/procurement-data'
 
 const proposalNavItems = [
   { path: '/tenders', label: 'سوق المناقصات', icon: '🏪', hasDynamicBadge: true },
@@ -15,13 +16,15 @@ const proposalNavItems = [
   { path: '/workflow-config', label: 'إعدادات سير العمل', icon: '⚙️' },
 ]
 
+const pendingApprovalCount = procurementApprovals.filter(a => a.status === 'pending').length
+
 const procurementNavItems = [
   { path: '/procurement/dashboard', label: 'لوحة التحكم', icon: '📊' },
   { path: '/procurement/requests', label: 'طلبات الشراء', icon: '📋' },
   { path: '/procurement/rfx', label: 'طلبات العروض — RFx', icon: '📨' },
   { path: '/procurement/evaluation', label: 'تقييم العروض', icon: '⚖️' },
   { path: '/procurement/contracts', label: 'العقود', icon: '📝' },
-  { path: '/procurement/approvals', label: 'الموافقات', icon: '✅' },
+  { path: '/procurement/approvals', label: 'الموافقات', icon: '✅', approvalBadge: pendingApprovalCount },
   { path: '/procurement/vendors', label: 'الموردون', icon: '🏢' },
   { path: '/procurement/reports', label: 'التقارير', icon: '📈' },
   { path: '/procurement/settings', label: 'الإعدادات', icon: '⚙️' },
@@ -96,6 +99,68 @@ function NotificationBell() {
               ) : (
                 <div className="py-8 text-center text-sm text-gray-400">لا توجد إشعارات</div>
               )}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function ApprovalBell() {
+  const [isOpen, setIsOpen] = useState(false)
+  const pending = procurementApprovals.filter(a => a.status === 'pending')
+  const top5 = pending.slice(0, 5)
+  const entityTypeLabel = (t: string) => t === 'purchase_request' ? 'طلب شراء' : t === 'rfx' ? 'RFx' : 'عقد'
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="relative rounded-lg p-2 text-gray-500 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
+      >
+        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        {pending.length > 0 && (
+          <span className="absolute -top-0.5 -left-0.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+            {pending.length}
+          </span>
+        )}
+      </button>
+      {isOpen && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
+          <div className="absolute left-0 top-full z-50 mt-2 w-96 rounded-xl border border-gray-200 bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+              <h3 className="text-sm font-bold text-gray-900">الموافقات المعلّقة</h3>
+              <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">{pending.length}</span>
+            </div>
+            <div className="max-h-80 overflow-y-auto">
+              {top5.map(a => (
+                <Link
+                  key={a.id}
+                  to="/procurement/approvals"
+                  onClick={() => setIsOpen(false)}
+                  className="block border-b border-gray-50 px-4 py-3 text-sm transition-colors hover:bg-emerald-50/50"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">{entityTypeLabel(a.entityType)}</span>
+                    <span className="font-medium text-gray-900">{a.entityRef}</span>
+                  </div>
+                  <p className="mt-1 text-gray-600 truncate">{a.entityTitle}</p>
+                  <p className="mt-1 text-[11px] text-gray-400">{a.amount.toLocaleString('ar-SA')} ر.س</p>
+                </Link>
+              ))}
+            </div>
+            <div className="border-t border-gray-100 p-2">
+              <Link
+                to="/procurement/approvals"
+                onClick={() => setIsOpen(false)}
+                className="block w-full rounded-lg py-2 text-center text-sm font-medium text-emerald-600 hover:bg-emerald-50 transition-colors"
+              >
+                عرض الكل
+              </Link>
             </div>
           </div>
         </>
@@ -180,6 +245,11 @@ export function AppLayout({ children }: { children: ReactNode }) {
                           !
                         </span>
                       )}
+                      {'approvalBadge' in item && (item as any).approvalBadge > 0 && (
+                        <span className="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">
+                          {(item as any).approvalBadge}
+                        </span>
+                      )}
                     </Link>
                   </li>
                 )
@@ -222,7 +292,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <header className={`sticky top-0 z-30 flex h-16 items-center border-b border-gray-200 bg-white/80 px-8 backdrop-blur-sm`}>
           <div className={`absolute top-0 right-0 left-0 h-0.5 ${isProcurement ? 'bg-emerald-500' : 'bg-primary-500'}`} />
           <div className="flex w-full items-center justify-between">
-            <NotificationBell />
+            <div className="flex items-center gap-2">
+              <NotificationBell />
+              {isProcurement && <ApprovalBell />}
+            </div>
             <Link
               to="/"
               className="text-sm text-gray-500 hover:text-gray-700 transition-colors"
