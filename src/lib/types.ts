@@ -188,6 +188,14 @@ export type TenderSector =
   | 'بنية تحتية'
   | 'أخرى'
 
+export interface RequirementMatch {
+  requirement: string
+  source: 'boq' | 'qualification'
+  matchedCapability?: string
+  matchStatus: 'مطابق' | 'فجوة' | 'مورد مقترح'
+  matchScore?: number
+}
+
 export interface TenderMatchAnalysis {
   overall: number
   products: number
@@ -197,6 +205,8 @@ export interface TenderMatchAnalysis {
   strengths: string[]
   gaps: string[]
   recommendation: string
+  /** تفاصيل مطابقة كل متطلب لمنتجاتنا وخدماتنا */
+  requirementMatches?: RequirementMatch[]
 }
 
 export interface TenderBOQItem {
@@ -206,6 +216,8 @@ export interface TenderBOQItem {
   unit: string
   coverageStatus: 'مغطى' | 'فجوة' | 'مورد مقترح'
   suggestedSupplier?: string
+  /** منتج/خدمة مطابقة من شركتنا (عندما coverageStatus = مغطى) */
+  matchedCapability?: string
 }
 
 export interface TenderDocument {

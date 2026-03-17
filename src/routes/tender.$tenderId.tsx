@@ -1,8 +1,8 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { AppLayout } from '~/components/AppLayout'
 import { fetchTenderById, toggleBookmark, createProposalFromTender } from '~/server/tenders'
-import type { Tender } from '~/lib/types'
+import type { Tender, RequirementMatch } from '~/lib/types'
 
 export const Route = createFileRoute('/tender/$tenderId')({
   loader: ({ params }) => fetchTenderById({ data: { id: params.tenderId } }),
@@ -11,6 +11,31 @@ export const Route = createFileRoute('/tender/$tenderId')({
 
 function getDaysRemaining(deadline: string): number {
   return Math.ceil((new Date(deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+}
+
+function exportBOQToExcel(boqItems: Tender['boqItems'], tenderTitle: string) {
+  const headers = ['البند', 'الكمية', 'الوحدة', 'حالة التغطية', 'منتج/خدمة مطابقة أو مورد']
+  const rows = boqItems.map((item) => [
+    item.description,
+    item.quantity,
+    item.unit,
+    item.coverageStatus,
+    item.matchedCapability ?? item.suggestedSupplier ?? '',
+  ])
+  const csvContent =
+    '\uFEFF' +
+    [headers, ...rows]
+      .map((row) =>
+        row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','),
+      )
+      .join('\r\n')
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `جدول-الكميات-${tenderTitle.replace(/\s+/g, '-')}.csv`
+  a.click()
+  URL.revokeObjectURL(url)
 }
 
 function formatCurrency(amount: number): string {
@@ -126,6 +151,26 @@ function TenderDetailPage() {
 
   const daysRemaining = getDaysRemaining(localTender.submissionDeadline)
   const match = localTender.matchAnalysis
+
+  const requirementMatches = useMemo((): RequirementMatch[] => {
+    if (match.requirementMatches && match.requirementMatches.length > 0) {
+      return match.requirementMatches
+    }
+    const items: RequirementMatch[] = []
+    localTender.boqItems.forEach((item) => {
+      const status = item.coverageStatus === 'مغطى' ? 'مطابق' : item.coverageStatus === 'فجوة' ? 'فجوة' : 'مورد مقترح'
+      items.push({
+        requirement: item.description,
+        source: 'boq',
+        matchedCapability: item.matchedCapability ?? item.suggestedSupplier,
+        matchStatus: status,
+      })
+    })
+    localTender.qualificationRequirements.forEach((req) => {
+      items.push({ requirement: req, source: 'qualification', matchStatus: 'مطابق' })
+    })
+    return items
+  }, [match.requirementMatches, localTender.boqItems, localTender.qualificationRequirements])
 
   const handleBookmark = async () => {
     const result = await toggleBookmark({ data: { tenderId: localTender.id } })
@@ -322,6 +367,53 @@ function TenderDetailPage() {
               </div>
             </div>
 
+            {/* تقرير مطابقة المتطلبات لمنتجاتنا وخدماتنا */}
+            <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
+              <h3 className="border-b border-gray-100 px-5 py-4 text-sm font-bold text-gray-900">
+                تقرير مطابقة طلب العرض لمنتجاتي وخدماتي
+              </h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-gray-100 bg-gray-50">
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">المصدر</th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">متطلب طلب العرض</th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">منتج/خدمة مطابقة لدينا</th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">الحالة</th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">النسبة</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-50">
+                    {requirementMatches.map((rm, i) => (
+                      <tr key={i} className="hover:bg-gray-50">
+                        <td className="px-4 py-3">
+                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                            rm.source === 'boq' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'
+                          }`}>
+                            {rm.source === 'boq' ? 'جدول الكميات' : 'شروط التأهيل'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 font-medium text-gray-900">{rm.requirement}</td>
+                        <td className="px-4 py-3 text-gray-600">{rm.matchedCapability ?? '—'}</td>
+                        <td className="px-4 py-3">
+                          <span className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                            rm.matchStatus === 'مطابق' ? 'bg-green-100 text-green-700' :
+                            rm.matchStatus === 'فجوة' ? 'bg-red-100 text-red-700' :
+                            'bg-yellow-100 text-yellow-700'
+                          }`}>
+                            {rm.matchStatus}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-gray-600">
+                          {rm.matchScore != null ? `${rm.matchScore}%` : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
             {/* Strengths & Gaps */}
             <div className="grid gap-4 md:grid-cols-2">
               <div className="rounded-xl border border-green-200 bg-green-50 p-5">
@@ -373,14 +465,27 @@ function TenderDetailPage() {
         {activeTab === 'boq' && (
           <div className="rounded-xl border border-gray-200 bg-white">
             {localTender.boqItems.length > 0 ? (
-              <table className="w-full text-sm">
+              <>
+                <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+                  <h3 className="text-sm font-bold text-gray-900">جدول الكميات</h3>
+                  <button
+                    onClick={() => exportBOQToExcel(localTender.boqItems, localTender.title)}
+                    className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-2 text-sm font-medium text-green-700 transition-colors hover:bg-green-100"
+                  >
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    تحميل Excel
+                  </button>
+                </div>
+                <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-100 bg-gray-50">
                     <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">البند</th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">الكمية</th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">الوحدة</th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">حالة التغطية</th>
-                    <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">مورد مقترح</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">منتج/خدمة مطابقة أو مورد</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
@@ -398,11 +503,12 @@ function TenderDetailPage() {
                           {item.coverageStatus}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-gray-600">{item.suggestedSupplier || '—'}</td>
+                      <td className="px-4 py-3 text-gray-600">{item.matchedCapability ?? item.suggestedSupplier ?? '—'}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              </>
             ) : (
               <div className="flex flex-col items-center py-12 text-gray-400">
                 <svg className="mb-2 h-10 w-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
