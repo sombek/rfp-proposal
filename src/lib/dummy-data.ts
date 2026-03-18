@@ -1049,7 +1049,11 @@ export const defaultTenders: Tender[] = [
       ],
       recommendation: 'فرصة جيدة جداً. يُنصح بتعزيز الفريق بمستشار SAP أو التعاقد مع شريك لديه الخبرة.',
     },
-    boqItems: [],
+    boqItems: [
+      { id: 'boq-4-1', description: 'تطوير بوابة الموردين', quantity: 1, unit: 'نظام', coverageStatus: 'مغطى', matchedCapability: 'تطوير البرمجيات المخصصة' },
+      { id: 'boq-4-2', description: 'تكامل مع SAP', quantity: 1, unit: 'وحدة', coverageStatus: 'مورد مقترح', suggestedSupplier: 'SAP Partner' },
+      { id: 'boq-4-3', description: 'لوحة إدارة الأداء', quantity: 1, unit: 'وحدة', coverageStatus: 'مغطى', matchedCapability: 'تحليل البيانات الضخمة' },
+    ],
     documents: [
       { id: 'doc-4-1', name: 'كراسة الشروط', type: 'PDF' },
       { id: 'doc-4-2', name: 'متطلبات التكامل مع SAP', type: 'PDF' },
@@ -1096,9 +1100,9 @@ export const defaultTenders: Tender[] = [
       recommendation: 'فرصة ممتازة — الخبرة في سدايا تمنح أفضلية كبيرة. الفجوة في خبرة الاتصالات يمكن سدها بسهولة.',
     },
     boqItems: [
-      { id: 'boq-5-1', description: 'بناء Data Lake', quantity: 1, unit: 'نظام', coverageStatus: 'مغطى' },
-      { id: 'boq-5-2', description: 'نماذج تعلم آلي', quantity: 5, unit: 'نموذج', coverageStatus: 'مغطى' },
-      { id: 'boq-5-3', description: 'لوحات معلومات تحليلية', quantity: 10, unit: 'لوحة', coverageStatus: 'مغطى' },
+      { id: 'boq-5-1', description: 'بناء Data Lake', quantity: 1, unit: 'نظام', coverageStatus: 'مغطى', matchedCapability: 'تحليل البيانات الضخمة' },
+      { id: 'boq-5-2', description: 'نماذج تعلم آلي', quantity: 5, unit: 'نموذج', coverageStatus: 'مغطى', matchedCapability: 'الذكاء الاصطناعي وتعلم الآلة' },
+      { id: 'boq-5-3', description: 'لوحات معلومات تحليلية', quantity: 10, unit: 'لوحة', coverageStatus: 'مغطى', matchedCapability: 'تحليل البيانات الضخمة' },
     ],
     documents: [
       { id: 'doc-5-1', name: 'كراسة الشروط', type: 'PDF' },
@@ -1144,9 +1148,9 @@ export const defaultTenders: Tender[] = [
       recommendation: 'فرصة ممتازة ومطابقة شبه كاملة. التقديم موصى به بشدة.',
     },
     boqItems: [
-      { id: 'boq-6-1', description: 'تطبيق iOS', quantity: 1, unit: 'تطبيق', coverageStatus: 'مغطى' },
-      { id: 'boq-6-2', description: 'تطبيق Android', quantity: 1, unit: 'تطبيق', coverageStatus: 'مغطى' },
-      { id: 'boq-6-3', description: 'البوابة الإدارية', quantity: 1, unit: 'نظام', coverageStatus: 'مغطى' },
+      { id: 'boq-6-1', description: 'تطبيق iOS', quantity: 1, unit: 'تطبيق', coverageStatus: 'مغطى', matchedCapability: 'تطوير تطبيقات الجوال' },
+      { id: 'boq-6-2', description: 'تطبيق Android', quantity: 1, unit: 'تطبيق', coverageStatus: 'مغطى', matchedCapability: 'تطوير تطبيقات الجوال' },
+      { id: 'boq-6-3', description: 'البوابة الإدارية', quantity: 1, unit: 'نظام', coverageStatus: 'مغطى', matchedCapability: 'تطوير البرمجيات المخصصة' },
     ],
     documents: [
       { id: 'doc-6-1', name: 'كراسة الشروط', type: 'PDF' },
@@ -1193,7 +1197,11 @@ export const defaultTenders: Tender[] = [
       ],
       recommendation: 'الفجوات كبيرة — يُنصح بعدم التقديم إلا في حالة وجود شراكة مع شركة متخصصة في أنظمة المستشفيات.',
     },
-    boqItems: [],
+    boqItems: [
+      { id: 'boq-7-1', description: 'نظام إدارة المعلومات الصحية HIS', quantity: 1, unit: 'نظام', coverageStatus: 'فجوة' },
+      { id: 'boq-7-2', description: 'وحدة السجلات الطبية الإلكترونية', quantity: 1, unit: 'وحدة', coverageStatus: 'فجوة' },
+      { id: 'boq-7-3', description: 'واجهات التكامل', quantity: 3, unit: 'واجهة', coverageStatus: 'مغطى', matchedCapability: 'تطوير البرمجيات المخصصة' },
+    ],
     documents: [
       { id: 'doc-7-1', name: 'كراسة الشروط', type: 'PDF' },
       { id: 'doc-7-2', name: 'المواصفات الفنية', type: 'PDF' },
@@ -1241,7 +1249,7 @@ export const defaultTenders: Tender[] = [
     },
     boqItems: [
       { id: 'boq-8-1', description: 'أجهزة قراءة IoT', quantity: 500, unit: 'جهاز', coverageStatus: 'مورد مقترح', suggestedSupplier: 'Zebra Technologies' },
-      { id: 'boq-8-2', description: 'نظام التتبع المركزي', quantity: 1, unit: 'نظام', coverageStatus: 'مغطى' },
+      { id: 'boq-8-2', description: 'نظام التتبع المركزي', quantity: 1, unit: 'نظام', coverageStatus: 'مغطى', matchedCapability: 'إنترنت الأشياء (IoT)' },
     ],
     documents: [
       { id: 'doc-8-1', name: 'كراسة الشروط', type: 'PDF' },
@@ -1286,7 +1294,11 @@ export const defaultTenders: Tender[] = [
       ],
       recommendation: 'فرصة جيدة جداً — العلاقة السابقة مع سدايا تعزز الفرصة بشكل كبير.',
     },
-    boqItems: [],
+    boqItems: [
+      { id: 'boq-9-1', description: 'بوابة البيانات المفتوحة', quantity: 1, unit: 'منصة', coverageStatus: 'مغطى', matchedCapability: 'تحليل البيانات الضخمة' },
+      { id: 'boq-9-2', description: 'واجهات برمجة التطبيقات APIs', quantity: 1, unit: 'وحدة', coverageStatus: 'مغطى', matchedCapability: 'تطوير البرمجيات المخصصة' },
+      { id: 'boq-9-3', description: 'لوحات التصور التفاعلية', quantity: 5, unit: 'لوحة', coverageStatus: 'مغطى', matchedCapability: 'تحليل البيانات الضخمة' },
+    ],
     documents: [
       { id: 'doc-9-1', name: 'كراسة الشروط', type: 'PDF' },
       { id: 'doc-9-2', name: 'معايير البيانات المفتوحة', type: 'PDF' },
@@ -1335,7 +1347,7 @@ export const defaultTenders: Tender[] = [
     boqItems: [
       { id: 'boq-10-1', description: 'نظام DLP', quantity: 1, unit: 'ترخيص', coverageStatus: 'مورد مقترح', suggestedSupplier: 'Symantec' },
       { id: 'boq-10-2', description: 'نظام تشفير', quantity: 1, unit: 'ترخيص', coverageStatus: 'مورد مقترح', suggestedSupplier: 'Thales' },
-      { id: 'boq-10-3', description: 'نظام IAM', quantity: 1, unit: 'ترخيص', coverageStatus: 'مغطى' },
+      { id: 'boq-10-3', description: 'نظام IAM', quantity: 1, unit: 'ترخيص', coverageStatus: 'مغطى', matchedCapability: 'أمن المعلومات والأمن السيبراني' },
     ],
     documents: [
       { id: 'doc-10-1', name: 'المواصفات الفنية', type: 'PDF' },
@@ -1380,7 +1392,11 @@ export const defaultTenders: Tender[] = [
       ],
       recommendation: 'مطابقة جزئية — الفجوات في التخصص التعليمي كبيرة. يُنصح بالتقديم فقط مع شريك متخصص.',
     },
-    boqItems: [],
+    boqItems: [
+      { id: 'boq-11-1', description: 'منصة LMS', quantity: 1, unit: 'نظام', coverageStatus: 'فجوة' },
+      { id: 'boq-11-2', description: 'فصول افتراضية', quantity: 1, unit: 'وحدة', coverageStatus: 'فجوة' },
+      { id: 'boq-11-3', description: 'نظام التقييم الذكي', quantity: 1, unit: 'وحدة', coverageStatus: 'مغطى', matchedCapability: 'الذكاء الاصطناعي وتعلم الآلة' },
+    ],
     documents: [
       { id: 'doc-11-1', name: 'كراسة الشروط', type: 'PDF' },
       { id: 'doc-11-2', name: 'المتطلبات التعليمية', type: 'PDF' },
@@ -1472,7 +1488,11 @@ export const defaultTenders: Tender[] = [
       ],
       recommendation: 'فرصة جيدة جداً — خبرة لوحات المعلومات والمشاريع الحكومية تعطي أفضلية.',
     },
-    boqItems: [],
+    boqItems: [
+      { id: 'boq-13-1', description: 'لوحة إدارة الأداء', quantity: 1, unit: 'نظام', coverageStatus: 'مغطى', matchedCapability: 'تحليل البيانات الضخمة' },
+      { id: 'boq-13-2', description: 'مؤشرات الأداء الرئيسية KPI', quantity: 25, unit: 'مؤشر', coverageStatus: 'مغطى', matchedCapability: 'تحليل البيانات الضخمة' },
+      { id: 'boq-13-3', description: 'تقارير الأداء', quantity: 1, unit: 'وحدة', coverageStatus: 'مغطى', matchedCapability: 'تحليل البيانات الضخمة' },
+    ],
     documents: [
       { id: 'doc-13-1', name: 'كراسة الشروط', type: 'PDF' },
     ],
@@ -1515,7 +1535,11 @@ export const defaultTenders: Tender[] = [
       ],
       recommendation: 'فرصة مقبولة — يُنصح بالتقديم مع تأمين حل OCR عربي جاهز.',
     },
-    boqItems: [],
+    boqItems: [
+      { id: 'boq-14-1', description: 'نظام إدارة الوثائق DMS', quantity: 1, unit: 'نظام', coverageStatus: 'فجوة' },
+      { id: 'boq-14-2', description: 'محرك OCR عربي', quantity: 1, unit: 'وحدة', coverageStatus: 'مورد مقترح', suggestedSupplier: 'ABBYY' },
+      { id: 'boq-14-3', description: 'التصنيف الذكي بالذكاء الاصطناعي', quantity: 1, unit: 'وحدة', coverageStatus: 'مغطى', matchedCapability: 'الذكاء الاصطناعي وتعلم الآلة' },
+    ],
     documents: [
       { id: 'doc-14-1', name: 'كراسة الشروط', type: 'PDF' },
     ],
@@ -1558,7 +1582,11 @@ export const defaultTenders: Tender[] = [
       ],
       recommendation: 'مطابقة متوسطة — الفجوات في التخصص تحتاج شريك. يُنصح بالتقديم مع شريك لديه خبرة في e-Procurement.',
     },
-    boqItems: [],
+    boqItems: [
+      { id: 'boq-15-1', description: 'نظام المشتريات الإلكترونية', quantity: 1, unit: 'نظام', coverageStatus: 'فجوة' },
+      { id: 'boq-15-2', description: 'الكتالوج الإلكتروني', quantity: 1, unit: 'وحدة', coverageStatus: 'فجوة' },
+      { id: 'boq-15-3', description: 'واجهات التكامل', quantity: 4, unit: 'واجهة', coverageStatus: 'مغطى', matchedCapability: 'تطوير البرمجيات المخصصة' },
+    ],
     documents: [
       { id: 'doc-15-1', name: 'كراسة الشروط', type: 'PDF' },
     ],
@@ -1700,7 +1728,11 @@ export const defaultTenders: Tender[] = [
       ],
       recommendation: 'غير موصى بالتقديم — الفجوات جوهرية وتحتاج استثمارات وخبرات غير متوفرة حالياً.',
     },
-    boqItems: [],
+    boqItems: [
+      { id: 'boq-18-1', description: 'خدمات IaaS', quantity: 1, unit: 'منصة', coverageStatus: 'فجوة' },
+      { id: 'boq-18-2', description: 'خدمات PaaS', quantity: 1, unit: 'منصة', coverageStatus: 'فجوة' },
+      { id: 'boq-18-3', description: 'إدارة مراكز البيانات', quantity: 12, unit: 'شهر', coverageStatus: 'فجوة' },
+    ],
     documents: [
       { id: 'doc-18-1', name: 'كراسة الشروط', type: 'PDF' },
     ],

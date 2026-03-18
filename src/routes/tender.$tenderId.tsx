@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import { AppLayout } from '~/components/AppLayout'
 import { fetchTenderById, toggleBookmark, createProposalFromTender } from '~/server/tenders'
 import type { Tender, RequirementMatch } from '~/lib/types'
@@ -148,6 +148,11 @@ function TenderDetailPage() {
   const [localTender, setLocalTender] = useState(tender)
   const [showConfirm, setShowConfirm] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
+  const tabContentRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    tabContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [activeTab])
 
   const daysRemaining = getDaysRemaining(localTender.submissionDeadline)
   const match = localTender.matchAnalysis
@@ -157,7 +162,7 @@ function TenderDetailPage() {
       return match.requirementMatches
     }
     const items: RequirementMatch[] = []
-    localTender.boqItems.forEach((item) => {
+    (localTender.boqItems ?? []).forEach((item) => {
       const status = item.coverageStatus === 'مغطى' ? 'مطابق' : item.coverageStatus === 'فجوة' ? 'فجوة' : 'مورد مقترح'
       items.push({
         requirement: item.description,
@@ -192,7 +197,7 @@ function TenderDetailPage() {
   const tabs = [
     { id: 'overview' as const, label: 'نظرة عامة' },
     { id: 'match' as const, label: 'تحليل المطابقة' },
-    { id: 'boq' as const, label: 'جدول الكميات', count: localTender.boqItems.length },
+    { id: 'boq' as const, label: 'جدول الكميات', count: (localTender.boqItems ?? []).length },
     { id: 'docs' as const, label: 'المستندات', count: localTender.documents.length },
   ]
 
@@ -296,6 +301,7 @@ function TenderDetailPage() {
             {tabs.map((t) => (
               <button
                 key={t.id}
+                type="button"
                 onClick={() => setActiveTab(t.id)}
                 className={`relative pb-3 text-sm font-medium transition-colors ${
                   activeTab === t.id ? 'text-primary-700' : 'text-gray-500 hover:text-gray-700'
@@ -314,6 +320,7 @@ function TenderDetailPage() {
         </div>
 
         {/* Tab Content */}
+        <div ref={tabContentRef} className="pt-6">
         {activeTab === 'overview' && (
           <div className="space-y-6">
             <div className="rounded-xl border border-gray-200 bg-white p-6">
@@ -464,12 +471,12 @@ function TenderDetailPage() {
 
         {activeTab === 'boq' && (
           <div className="rounded-xl border border-gray-200 bg-white">
-            {localTender.boqItems.length > 0 ? (
+            {(localTender.boqItems ?? []).length > 0 ? (
               <>
                 <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
                   <h3 className="text-sm font-bold text-gray-900">جدول الكميات</h3>
                   <button
-                    onClick={() => exportBOQToExcel(localTender.boqItems, localTender.title)}
+                    onClick={() => exportBOQToExcel(localTender.boqItems ?? [], localTender.title)}
                     className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-2 text-sm font-medium text-green-700 transition-colors hover:bg-green-100"
                   >
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -489,7 +496,7 @@ function TenderDetailPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
-                  {localTender.boqItems.map((item) => (
+                  {(localTender.boqItems ?? []).map((item) => (
                     <tr key={item.id} className="hover:bg-gray-50">
                       <td className="px-4 py-3 text-gray-900">{item.description}</td>
                       <td className="px-4 py-3 text-gray-600">{item.quantity}</td>
@@ -546,6 +553,7 @@ function TenderDetailPage() {
             )}
           </div>
         )}
+        </div>
 
         {/* Sticky Bottom Bar */}
         {localTender.status !== 'قيد الإعداد' && localTender.status !== 'منتهية' && (
